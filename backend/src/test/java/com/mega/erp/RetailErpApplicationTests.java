@@ -1,4 +1,4 @@
-package com.mega.erp.retailerp;
+package com.mega.erp;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
