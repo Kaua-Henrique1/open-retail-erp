@@ -1,7 +1,7 @@
 
     package com.mega.erp.modules.stock.controller;
 
-    import com.mega.erp.infra.security.UserPrincipal;
+    import com.mega.erp.infra.security.config.AuthConfig;
     import com.mega.erp.modules.stock.dto.confirm.InboundConfirmRequestDTO;
     import com.mega.erp.modules.stock.dto.confirm.InboundConfirmResponseDTO;
     import com.mega.erp.modules.stock.dto.preview.XmlPreviewResponseDTO;
@@ -65,7 +65,7 @@
         @PreAuthorize("hasAnyRole('ADMIN', 'STOCKIST')")
         public InboundConfirmResponseDTO confirmInbound(
                 @Valid @RequestBody InboundConfirmRequestDTO request,
-                @AuthenticationPrincipal UserPrincipal principal
+                @AuthenticationPrincipal AuthConfig principal
         ) {
             return stockInboundUseCase.confirmInbound(request, principal.getId());
         }

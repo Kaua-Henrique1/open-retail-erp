@@ -1,21 +1,21 @@
 package com.mega.erp.modules.stock.controller;
 
-import com.mega.erp.infra.domain.Perfil;
-import com.mega.erp.infra.security.UserPrincipal;
-import com.mega.erp.infra.security.config.SecurityConfigurations;
-import com.mega.erp.infra.security.filter.SecurityFilter;
-import com.mega.erp.infra.security.handler.AuthenticationExceptionHandler;
+import com.mega.erp.infra.security.entity.Perfil;
+import com.mega.erp.infra.security.config.AuthConfig;
+import com.mega.erp.infra.security.config.SecurityConfig;
+import com.mega.erp.infra.security.config.SecurityFilter;
+import com.mega.erp.infra.exception.GlobalExceptionHandler;
+import com.mega.erp.infra.exception.UnprocessableEntityException;
 import com.mega.erp.infra.security.handler.RestAccessDeniedHandler;
 import com.mega.erp.infra.security.handler.RestAuthenticationEntryPoint;
 import com.mega.erp.infra.security.handler.SecurityErrorWriter;
-import com.mega.erp.infra.security.service.TokenService;
+import com.mega.erp.infra.security.config.TokenConfig;
 import com.mega.erp.infra.security.service.UserPrincipalService;
 import com.mega.erp.modules.stock.domain.InboundMatchStatus;
 import com.mega.erp.modules.stock.dto.confirm.InboundConfirmResponseDTO;
 import com.mega.erp.modules.stock.dto.preview.XmlPreviewItemDTO;
 import com.mega.erp.modules.stock.dto.preview.XmlPreviewResponseDTO;
 import com.mega.erp.modules.stock.exception.InvalidXmlException;
-import com.mega.erp.modules.stock.exception.UnprocessableEntityException;
 import com.mega.erp.modules.stock.ports.input.StockInboundUseCase;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -51,12 +51,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 @WebMvcTest(StockInboundController.class)
 @Import({
-        SecurityConfigurations.class,
+        SecurityConfig.class,
         SecurityFilter.class,
         RestAuthenticationEntryPoint.class,
         RestAccessDeniedHandler.class,
         SecurityErrorWriter.class,
-        AuthenticationExceptionHandler.class,
+        GlobalExceptionHandler.class,
         StockInboundControllerTest.JsonConfiguration.class
 })
 class StockInboundControllerTest {
@@ -80,7 +80,7 @@ class StockInboundControllerTest {
     @MockitoBean
     private StockInboundUseCase stockInboundUseCase;
     @MockitoBean
-    private TokenService tokenService;
+    private TokenConfig tokenConfig;
     @MockitoBean
     private UserPrincipalService userPrincipalService;
 
@@ -267,10 +267,10 @@ class StockInboundControllerTest {
     }
 
     private static UsernamePasswordAuthenticationToken principalAuthentication(UUID userId, Perfil perfil) throws Exception {
-        Constructor<UserPrincipal> constructor = UserPrincipal.class.getDeclaredConstructor(
+        Constructor<AuthConfig> constructor = AuthConfig.class.getDeclaredConstructor(
                 UUID.class, String.class, String.class, Perfil.class, boolean.class);
         constructor.setAccessible(true);
-        UserPrincipal principal = constructor.newInstance(userId, "user@example.test", "hash", perfil, true);
+        AuthConfig principal = constructor.newInstance(userId, "user@example.test", "hash", perfil, true);
         return UsernamePasswordAuthenticationToken.authenticated(
                 principal, null, List.of(new SimpleGrantedAuthority("ROLE_" + perfil.name())));
     }
