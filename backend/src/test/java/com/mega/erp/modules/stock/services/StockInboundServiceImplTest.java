@@ -11,7 +11,7 @@ import com.mega.erp.modules.stock.dto.confirm.InboundConfirmItemDTO;
 import com.mega.erp.modules.stock.dto.confirm.InboundConfirmRequestDTO;
 import com.mega.erp.modules.stock.dto.preview.XmlPreviewResponseDTO;
 import com.mega.erp.modules.stock.exception.InvalidXmlException;
-import com.mega.erp.modules.stock.exception.UnprocessableEntityException;
+import com.mega.erp.infra.exception.UnprocessableEntityException;
 import com.mega.erp.modules.stock.repository.EstoqueFilialRepository;
 import com.mega.erp.modules.stock.repository.ItemRepository;
 import com.mega.erp.modules.stock.repository.StockMovementRepository;
