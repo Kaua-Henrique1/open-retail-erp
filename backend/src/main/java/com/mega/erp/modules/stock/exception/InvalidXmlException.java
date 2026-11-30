@@ -1,6 +1,8 @@
 package com.mega.erp.modules.stock.exception;
 
-public class InvalidXmlException extends RuntimeException {
+import com.mega.erp.infra.exception.BadRequestException;
+
+public class InvalidXmlException extends BadRequestException {
 
     public InvalidXmlException(String message) {
         super(message);
