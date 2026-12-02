@@ -1,6 +1,8 @@
 package com.mega.erp.modules.stock.controller;
 
 import com.mega.erp.modules.stock.dto.ProductRequestDTO;
+import com.mega.erp.modules.stock.dto.ProductResponseDTO;
+import com.mega.erp.modules.stock.ports.input.ItemQueryUseCase;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
@@ -14,6 +16,12 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/products")
 @Tag(name = "Estoque / Produtos", description = "Endpoints para gerenciamento de catálogo de produtos e saldos de estoque")
 public class ProductController {
+
+    private final ItemQueryUseCase itemQueryUseCase;
+
+    public ProductController(ItemQueryUseCase itemQueryUseCase) {
+        this.itemQueryUseCase = itemQueryUseCase;
+    }
 
     @PostMapping
     @Operation(summary = "Cadastrar um novo produto", description = "Registra um novo produto no catálogo e ajusta o saldo inicial de estoque.")
@@ -33,7 +41,7 @@ public class ProductController {
             @ApiResponse(responseCode = "200", description = "Produto encontrado com sucesso"),
             @ApiResponse(responseCode = "404", description = "Produto não localizado no banco de dados")
     })
-    public ResponseEntity<String> getByBarcode(@PathVariable String barcode) {
-        return ResponseEntity.ok("Busca por EAN: " + barcode);
+    public ResponseEntity<ProductResponseDTO> getByBarcode(@PathVariable String barcode) {
+        return ResponseEntity.ok(itemQueryUseCase.getProductByEan(barcode));
     }
 }
