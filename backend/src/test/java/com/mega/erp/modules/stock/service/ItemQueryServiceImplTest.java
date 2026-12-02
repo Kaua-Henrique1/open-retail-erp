@@ -1,4 +1,4 @@
-package com.mega.erp.modules.stock.service;
+package com.mega.erp.modules.stock.services;
 
 import com.mega.erp.modules.stock.domain.Item;
 import com.mega.erp.modules.stock.dto.ProductResponseDTO;
