@@ -1,0 +1,197 @@
+@host = http://localhost:8080
+
+# Variaveis de exemplo
+@token = COLOQUE_AQUI_O_ACCESS_TOKEN_RETORNADO_NO_LOGIN
+@branch_id = 11111111-1111-1111-1111-111111111111
+@supplier_id = 22222222-2222-2222-2222-222222222222
+@item_id = 33333333-3333-3333-3333-333333333333
+@batch_id = 44444444-4444-4444-4444-444444444444
+@sale_id = 123e4567-e89b-12d3-a456-426614174000
+@customer_id = 987fcdeb-51a2-43d7-9012-345678901234
+@product_id = 550e8400-e29b-41d4-a716-446655440000
+@barcode = 7891234567890
+@idempotency_key = 550e8400-e29b-41d4-a716-446655440000
+@xml_file = /caminho/para/nota-fiscal.xml
+
+
+### =========================================
+### AUTENTICACAO
+### POST /api/v1/autenticacao/entrar
+### =========================================
+
+# @name login
+POST {{host}}/api/v1/autenticacao/entrar
+Content-Type: application/json
+
+{
+  "email": "admin@retailerp.com",
+  "password": "Admin@123"
+}
+
+# No VS Code REST Client, o token pode ser capturado automaticamente com:
+# @token = {{login.response.body.accessToken}}
+# Se o plugin nao fizer essa captura, copie accessToken da resposta acima.
+
+
+### POST /api/v1/autenticacao/registrar
+### Requer usuario autenticado com perfil ADMIN
+POST {{host}}/api/v1/autenticacao/registrar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "estoquista@retailerp.com",
+  "password": "Senha@123",
+  "role": "STOCKIST"
+}
+
+### Validacao negativa do registro
+POST {{host}}/api/v1/autenticacao/registrar
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "email": "email-invalido",
+  "password": "",
+  "role": "STOCKIST"
+}
+
+
+### =========================================
+### ESTOQUE / PRODUTOS
+### POST /api/v1/products
+### =========================================
+
+POST {{host}}/api/v1/products
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "name": "Camiseta Algodao Premium M",
+  "barcode": "{{barcode}}",
+  "price": 89.90,
+  "quantity": 50,
+  "minQuantity": 5,
+  "category": "VESTUARIO"
+}
+
+### GET /api/v1/products/ean/{barcode}
+GET {{host}}/api/v1/products/ean/{{barcode}}
+Authorization: Bearer {{token}}
+
+
+### =========================================
+### ENTRADA DE ESTOQUE
+### POST /api/v1/stock/inbound/xml-preview
+### =========================================
+
+POST {{host}}/api/v1/stock/inbound/xml-preview
+Authorization: Bearer {{token}}
+Content-Type: multipart/form-data
+
+file=@{{xml_file}}
+
+### POST /api/v1/stock/inbound/confirm
+POST {{host}}/api/v1/stock/inbound/confirm
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branch_id}}",
+  "supplierId": "{{supplier_id}}",
+  "originDocument": "35240123456789012345678901234567890123456789",
+  "items": [
+    {
+      "itemId": "{{item_id}}",
+      "quantityConfirmed": 10.000,
+      "unitValue": 45.50,
+      "apportionedTaxes": 12.35,
+      "batchId": "{{batch_id}}"
+    }
+  ]
+}
+
+
+### =========================================
+### VENDAS
+### POST /api/v1/sales
+### =========================================
+
+POST {{host}}/api/v1/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: {{idempotency_key}}
+
+{
+  "customerId": "{{customer_id}}",
+  "items": [
+    {
+      "productId": "{{product_id}}",
+      "quantity": 2
+    }
+  ],
+  "payments": [
+    {
+      "method": "PIX",
+      "amount": 179.80
+    }
+  ]
+}
+
+### Venda sem itens (validacao negativa)
+POST {{host}}/api/v1/sales
+Authorization: Bearer {{token}}
+Content-Type: application/json
+Idempotency-Key: 660e8400-e29b-41d4-a716-446655440001
+
+{
+  "customerId": null,
+  "items": [],
+  "payments": []
+}
+
+### GET /api/v1/sales/{id}
+GET {{host}}/api/v1/sales/{{sale_id}}
+Authorization: Bearer {{token}}
+
+### PATCH /api/v1/sales/{id}/status
+### Valores aceitos pelo enum: PENDENTE, CONCLUIDA, CANCELADA
+PATCH {{host}}/api/v1/sales/{{sale_id}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "PENDENTE"
+}
+
+### Status invalido (validacao negativa)
+PATCH {{host}}/api/v1/sales/{{sale_id}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "PAID"
+}
+
+
+### =========================================
+### RELATORIOS
+### GET /api/v1/reports/slow-moving-products
+### =========================================
+
+GET {{host}}/api/v1/reports/slow-moving-products?dias_sem_giro=30&categoria=ROUPAS
+Authorization: Bearer {{token}}
+
+### GET /api/v1/reports/sales-summary
+### Valores aceitos para periodo: HOJE, ULTIMOS_7_DIAS, PERSONALIZADO
+GET {{host}}/api/v1/reports/sales-summary?periodo=ULTIMOS_7_DIAS
+Authorization: Bearer {{token}}
+
+### Personalizado
+GET {{host}}/api/v1/reports/sales-summary?periodo=PERSONALIZADO&data_inicio=2026-12-01T00:00:00&data_fim=2026-12-02T23:59:59
+Authorization: Bearer {{token}}
+
+### GET /api/v1/reports/inventory
+### Valores aceitos para status_estoque: TODOS, ABAIXO_MINIMO, NORMAL
+GET {{host}}/api/v1/reports/inventory?categoria=ROUPAS&status_estoque=ABAIXO_MINIMO&page=1&limit=20
+Authorization: Bearer {{token}}
