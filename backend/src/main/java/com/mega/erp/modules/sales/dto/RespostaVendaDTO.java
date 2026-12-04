@@ -1,18 +1,18 @@
 package com.mega.erp.modules.sales.dto;
 
-import com.mega.erp.modules.sales.domain.SaleStatus;
+import com.mega.erp.modules.sales.domain.StatusVenda;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 
-public record SaleResponseDTO(
+public record RespostaVendaDTO(
         UUID id,
         UUID customerId,
-        List<SaleItemDTO> items,
-        List<PaymentDTO> payments,
+        List<ItemVendaDTO> items,
+        List<PagamentoDTO> payments,
         BigDecimal totalAmount,
-        SaleStatus status,
+        StatusVenda status,
         LocalDateTime createdAt
 ) {}

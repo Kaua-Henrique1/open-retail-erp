@@ -1,8 +1,8 @@
 package com.mega.erp.modules.sales.controller;
 
-import com.mega.erp.modules.sales.dto.SaleRequestDTO;
-import com.mega.erp.modules.sales.dto.SaleResponseDTO;
-import com.mega.erp.modules.sales.dto.SaleStatusUpdateDTO;
+import com.mega.erp.modules.sales.dto.RequisicaoVendaDTO;
+import com.mega.erp.modules.sales.dto.RespostaVendaDTO;
+import com.mega.erp.modules.sales.dto.RequisicaoAtualizacaoStatusVendaDTO;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -18,7 +18,7 @@ import java.util.UUID;
 @RestController
 @RequestMapping("/api/v1/sales")
 @Tag(name = "Vendas", description = "Endpoints para processamento e consulta de pedidos/vendas")
-public class SaleController {
+public class VendaController {
 
     @PostMapping
     @Operation(summary = "Registra uma nova venda", description = "Cria um novo pedido associando os itens (produtos) a um cliente.")
@@ -28,13 +28,13 @@ public class SaleController {
             @ApiResponse(responseCode = "422", description = "Regra de negócio violada (ex: estoque insuficiente)"),
             @ApiResponse(responseCode = "409", description = "Conflito de Idempotência (requisição duplicada processada anteriormente)")
     })
-    public ResponseEntity<SaleResponseDTO> createSale(
+    public ResponseEntity<RespostaVendaDTO> createSale(
             @Parameter(description = "Chave de Idempotência para evitar registro/cobrança duplicada", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestHeader("Idempotency-Key") String idempotencyKey,
 
-            @Valid @RequestBody SaleRequestDTO request) {
+            @Valid @RequestBody RequisicaoVendaDTO request) {
 
-        // TODO: Chamar o SaleService (Faremos na próxima etapa)
+        // TODO: Chamar o ServicoVenda (Faremos na próxima etapa)
 
         return ResponseEntity.status(HttpStatus.CREATED).build();
     }
@@ -45,11 +45,11 @@ public class SaleController {
             @ApiResponse(responseCode = "200", description = "Venda encontrada com sucesso"),
             @ApiResponse(responseCode = "404", description = "Venda não encontrada no sistema")
     })
-    public ResponseEntity<SaleResponseDTO> getSaleById(
+    public ResponseEntity<RespostaVendaDTO> getSaleById(
             @Parameter(description = "UUID da Venda", required = true)
             @PathVariable UUID id) {
 
-        // TODO: Chamar o SaleService
+        // TODO: Chamar o ServicoVenda
 
         return ResponseEntity.ok().build();
     }
@@ -61,13 +61,13 @@ public class SaleController {
             @ApiResponse(responseCode = "400", description = "Status enviado inválido"),
             @ApiResponse(responseCode = "404", description = "Venda não encontrada")
     })
-    public ResponseEntity<SaleResponseDTO> updateSaleStatus(
+    public ResponseEntity<RespostaVendaDTO> updateSaleStatus(
             @Parameter(description = "UUID da Venda", required = true)
             @PathVariable UUID id,
 
-            @Valid @RequestBody SaleStatusUpdateDTO statusUpdateDTO) {
+            @Valid @RequestBody RequisicaoAtualizacaoStatusVendaDTO statusUpdateDTO) {
 
-        // TODO: Chamar o SaleService
+        // TODO: Chamar o ServicoVenda
 
         return ResponseEntity.ok().build();
     }

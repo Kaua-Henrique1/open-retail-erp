@@ -32,7 +32,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class Sale {
+public class Venda {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -41,14 +41,14 @@ public class Sale {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "turno_caixa_id", nullable = false)
-    private CashShift cashShift;
+    private TurnoCaixa cashShift;
 
     @Column(name = "pessoa_id")
     private UUID customerId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
-    private SaleStatus status;
+    private StatusVenda status;
 
     @Column(name = "valor_bruto", nullable = false, precision = 15, scale = 2)
     private BigDecimal grossAmount;
@@ -79,9 +79,9 @@ public class Sale {
 
     @Builder.Default
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<SaleItem> items = new ArrayList<>();
+    private List<ItemVenda> items = new ArrayList<>();
 
     @Builder.Default
     @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<SalePayment> payments = new ArrayList<>();
+    private List<PagamentoVenda> payments = new ArrayList<>();
 }
