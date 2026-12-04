@@ -38,11 +38,15 @@ public class MovimentacaoEstoque {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "tipo_movimento", nullable = false, length = 20)
-    private MovementType type;
+    private TipoMovimentacao type;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "motivo_operacao", nullable = false, length = 50)
-    private OperationReason reason;
+    private MotivoOperacao reason;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "motivo_baixa", length = 30)
+    private MotivoBaixa motivoBaixa;
 
     @Column(name = "documento_origem", length = 100)
     private String originDocument;
