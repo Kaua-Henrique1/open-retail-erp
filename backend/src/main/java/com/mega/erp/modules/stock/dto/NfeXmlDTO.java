@@ -31,7 +31,7 @@ public class NfeXmlDTO {
     private String nomeEmitente;
 
     @Schema(description = "Lista normalizada de produtos da NF-e")
-    private List<NfeProdXmlDTO> produtos = new ArrayList<>();
+    private List<ProdutoNfeXmlDTO> produtos = new ArrayList<>();
 
     @JacksonXmlProperty(localName = "NFe")
     @Schema(description = "Dados da NF-e")
@@ -90,7 +90,7 @@ public class NfeXmlDTO {
     public static class DetDTO {
 
         @JacksonXmlProperty(localName = "prod")
-        private NfeProdXmlDTO prod;
+        private ProdutoNfeXmlDTO prod;
     }
 
     @Getter
