@@ -5,7 +5,7 @@ import lombok.RequiredArgsConstructor;
 
 @Getter
 @RequiredArgsConstructor
-public enum PaymentMethod {
+public enum FormaPagamento {
     DINHEIRO("Dinheiro", false),
     PIX("Pix", false),
     CREDITO("Cartao de credito", true),

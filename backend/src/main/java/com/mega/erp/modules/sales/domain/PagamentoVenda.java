@@ -2,6 +2,8 @@ package com.mega.erp.modules.sales.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -19,13 +21,13 @@ import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
-@Table(name = "item_venda")
+@Table(name = "pagamento_venda")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class SaleItem {
+public class PagamentoVenda {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -34,20 +36,18 @@ public class SaleItem {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "venda_id", nullable = false)
-    private Sale sale;
+    private Venda sale;
 
-    @Column(name = "item_id", nullable = false)
-    private UUID itemId;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "forma_pagamento", nullable = false, length = 50)
+    private FormaPagamento paymentMethod;
 
-    @Column(name = "quantidade", nullable = false, precision = 15, scale = 4)
-    private BigDecimal quantity;
+    @Column(name = "valor_pago", nullable = false, precision = 15, scale = 2)
+    private BigDecimal amountPaid;
 
-    @Column(name = "preco_unitario_tabela", nullable = false, precision = 15, scale = 4)
-    private BigDecimal tableUnitPrice;
+    @Column(name = "nsu_transacao", length = 100)
+    private String transactionNsu;
 
-    @Column(name = "preco_praticado", nullable = false, precision = 15, scale = 4)
-    private BigDecimal chargedUnitPrice;
-
-    @Column(name = "valor_total_item", nullable = false, precision = 15, scale = 2)
-    private BigDecimal totalItemAmount;
+    @Column(name = "bandeira_cartao", length = 50)
+    private String cardBrand;
 }

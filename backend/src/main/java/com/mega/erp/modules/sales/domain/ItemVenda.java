@@ -2,8 +2,6 @@ package com.mega.erp.modules.sales.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -18,17 +16,16 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
-import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "movimentacao_caixa")
+@Table(name = "item_venda")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CashMovement {
+public class ItemVenda {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -36,22 +33,21 @@ public class CashMovement {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "turno_caixa_id", nullable = false)
-    private CashShift cashShift;
+    @JoinColumn(name = "venda_id", nullable = false)
+    private Venda sale;
 
-    @Column(name = "utilizador_id")
-    private UUID authorizerUserId;
+    @Column(name = "item_id", nullable = false)
+    private UUID itemId;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "tipo_operacao", nullable = false, length = 50)
-    private CashMovementType movementType;
+    @Column(name = "quantidade", nullable = false, precision = 15, scale = 4)
+    private BigDecimal quantity;
 
-    @Column(name = "valor", nullable = false, precision = 15, scale = 2)
-    private BigDecimal amount;
+    @Column(name = "preco_unitario_tabela", nullable = false, precision = 15, scale = 4)
+    private BigDecimal tableUnitPrice;
 
-    @Column(name = "justificativa", columnDefinition = "TEXT")
-    private String justification;
+    @Column(name = "preco_praticado", nullable = false, precision = 15, scale = 4)
+    private BigDecimal chargedUnitPrice;
 
-    @Column(name = "data_hora")
-    private LocalDateTime occurredAt;
+    @Column(name = "valor_total_item", nullable = false, precision = 15, scale = 2)
+    private BigDecimal totalItemAmount;
 }

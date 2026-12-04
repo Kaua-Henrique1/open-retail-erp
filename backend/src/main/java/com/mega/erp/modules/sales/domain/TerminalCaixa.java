@@ -21,7 +21,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CashTerminal {
+public class TerminalCaixa {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

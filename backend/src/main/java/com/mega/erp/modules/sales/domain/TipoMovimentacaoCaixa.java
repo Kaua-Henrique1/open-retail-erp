@@ -7,7 +7,7 @@ import java.math.BigDecimal;
 
 @Getter
 @RequiredArgsConstructor
-public enum CashMovementType {
+public enum TipoMovimentacaoCaixa {
     SANGRIA("Sangria", BigDecimal.ONE.negate()),
     SUPRIMENTO("Suprimento", BigDecimal.ONE);
 

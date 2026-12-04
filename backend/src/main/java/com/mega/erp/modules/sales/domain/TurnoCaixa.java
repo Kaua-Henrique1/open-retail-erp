@@ -28,7 +28,7 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class CashShift {
+public class TurnoCaixa {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -37,7 +37,7 @@ public class CashShift {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "terminal_caixa_id", nullable = false)
-    private CashTerminal cashTerminal;
+    private TerminalCaixa cashTerminal;
 
     @Column(name = "utilizador_id", nullable = false)
     private UUID userId;
@@ -59,5 +59,5 @@ public class CashShift {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
-    private ShiftStatus status;
+    private StatusTurno status;
 }

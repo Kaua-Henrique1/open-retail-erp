@@ -6,7 +6,7 @@ import jakarta.validation.constraints.NotNull;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-public record SaleItemDTO(
+public record ItemVendaDTO(
         @NotNull(message = "O ID do produto é obrigatório")
         UUID productId,
 

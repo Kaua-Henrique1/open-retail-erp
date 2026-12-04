@@ -18,16 +18,17 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "pagamento_venda")
+@Table(name = "movimentacao_caixa")
 @Getter
 @Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
-public class SalePayment {
+public class MovimentacaoCaixa {
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -35,19 +36,22 @@ public class SalePayment {
     private UUID id;
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "venda_id", nullable = false)
-    private Sale sale;
+    @JoinColumn(name = "turno_caixa_id", nullable = false)
+    private TurnoCaixa cashShift;
+
+    @Column(name = "utilizador_id")
+    private UUID authorizerUserId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "forma_pagamento", nullable = false, length = 50)
-    private PaymentMethod paymentMethod;
+    @Column(name = "tipo_operacao", nullable = false, length = 50)
+    private TipoMovimentacaoCaixa movementType;
 
-    @Column(name = "valor_pago", nullable = false, precision = 15, scale = 2)
-    private BigDecimal amountPaid;
+    @Column(name = "valor", nullable = false, precision = 15, scale = 2)
+    private BigDecimal amount;
 
-    @Column(name = "nsu_transacao", length = 100)
-    private String transactionNsu;
+    @Column(name = "justificativa", columnDefinition = "TEXT")
+    private String justification;
 
-    @Column(name = "bandeira_cartao", length = 50)
-    private String cardBrand;
+    @Column(name = "data_hora")
+    private LocalDateTime occurredAt;
 }

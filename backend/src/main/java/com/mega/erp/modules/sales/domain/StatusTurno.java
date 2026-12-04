@@ -5,10 +5,14 @@ import lombok.RequiredArgsConstructor;
 
 @Getter
 @RequiredArgsConstructor
-public enum SaleStatus {
-    PENDENTE("Pendente"),
-    CONCLUIDA("Concluida"),
-    CANCELADA("Cancelada");
+public enum StatusTurno {
+    ABERTO("Aberto"),
+    FECHADO("Fechado"),
+    COM_QUEBRA("Com quebra");
 
     private final String description;
+
+    public boolean isOpen() {
+        return this == ABERTO;
+    }
 }
