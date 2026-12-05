@@ -29,6 +29,7 @@ O JWT contém a autoridade no claim `role`.
 - Uma requisição sem token válido retorna `401`. Com token válido, mas sem autoridade necessária, retorna `403`.
 
 ## Autorização por endpoint
+> OBS: O Endpoint dos REPORTS serão refatoradas para restringir o acesso a usuários com papel `ADMIN`. Atualmente, qualquer usuário autenticado pode acessar os relatórios.
 
 | Método | Endpoint | Restrição de autorização |
 |---|---|---|
