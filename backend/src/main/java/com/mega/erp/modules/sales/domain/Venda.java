@@ -41,47 +41,57 @@ public class Venda {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "turno_caixa_id", nullable = false)
-    private TurnoCaixa cashShift;
+    private TurnoCaixa turnoCaixa;
 
     @Column(name = "pessoa_id")
-    private UUID customerId;
+    private UUID clienteId;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     private StatusVenda status;
 
     @Column(name = "valor_bruto", nullable = false, precision = 15, scale = 2)
-    private BigDecimal grossAmount;
+    private BigDecimal valorBruto;
 
     @Column(name = "descontos", precision = 15, scale = 2)
-    private BigDecimal discounts;
+    private BigDecimal descontos;
 
     @Column(name = "acrescimos", precision = 15, scale = 2)
-    private BigDecimal surcharges;
+    private BigDecimal acrescimos;
 
     @Column(name = "valor_liquido", nullable = false, precision = 15, scale = 2)
-    private BigDecimal netAmount;
+    private BigDecimal valorLiquido;
 
     @Column(name = "data_hora_venda")
-    private LocalDateTime soldAt;
+    private LocalDateTime dataHoraVenda;
 
     @Column(name = "status_fiscal", length = 30)
-    private String fiscalStatus;
+    private String statusFiscal;
 
     @Column(name = "chave_nfce", length = 44)
-    private String nfceKey;
+    private String chaveNfce;
 
     @Column(name = "protocolo_autorizacao", length = 100)
-    private String authorizationProtocol;
+    private String protocoloAutorizacao;
 
     @Column(name = "recibo_lote", length = 100)
-    private String batchReceipt;
+    private String reciboLote;
 
     @Builder.Default
-    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<ItemVenda> items = new ArrayList<>();
+    @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ItemVenda> itens = new ArrayList<>();
 
     @Builder.Default
-    @OneToMany(mappedBy = "sale", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<PagamentoVenda> payments = new ArrayList<>();
+    @OneToMany(mappedBy = "venda", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<PagamentoVenda> pagamentos = new ArrayList<>();
+
+    public void adicionarItem(ItemVenda item) {
+        itens.add(item);
+        item.setVenda(this);
+    }
+
+    public void adicionarPagamento(PagamentoVenda pagamento) {
+        pagamentos.add(pagamento);
+        pagamento.setVenda(this);
+    }
 }

@@ -34,20 +34,20 @@ public class ItemVenda {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "venda_id", nullable = false)
-    private Venda sale;
+    private Venda venda;
 
     @Column(name = "item_id", nullable = false)
     private UUID itemId;
 
     @Column(name = "quantidade", nullable = false, precision = 15, scale = 4)
-    private BigDecimal quantity;
+    private BigDecimal quantidade;
 
     @Column(name = "preco_unitario_tabela", nullable = false, precision = 15, scale = 4)
-    private BigDecimal tableUnitPrice;
+    private BigDecimal precoUnitarioTabela;
 
     @Column(name = "preco_praticado", nullable = false, precision = 15, scale = 4)
-    private BigDecimal chargedUnitPrice;
+    private BigDecimal precoPraticado;
 
     @Column(name = "valor_total_item", nullable = false, precision = 15, scale = 2)
-    private BigDecimal totalItemAmount;
+    private BigDecimal valorTotalItem;
 }
