@@ -38,9 +38,9 @@ O JWT contém a autoridade no claim `role`.
 | `POST` | `/api/v1/stock/inbound/confirm` | `ADMIN` ou `STOCKIST` |
 | `POST` | `/api/v1/products` | Qualquer usuário autenticado; ainda não há restrição por papel |
 | `GET` | `/api/v1/products/ean/{barcode}` | Qualquer usuário autenticado; ainda não há restrição por papel |
-| `POST` | `/api/v1/sales` | Qualquer usuário autenticado; ainda não há restrição por papel |
-| `GET` | `/api/v1/sales/{id}` | Qualquer usuário autenticado; ainda não há restrição por papel |
-| `PATCH` | `/api/v1/sales/{id}/status` | Qualquer usuário autenticado; ainda não há restrição por papel |
+| `POST` | `/api/v1/sales` | `ADMIN` ou `CAIXA` |
+| `GET` | `/api/v1/sales/{id}` | `ADMIN` ou `CAIXA` |
+| `PATCH` | `/api/v1/sales/{id}/status` | `ADMIN` ou `CAIXA` |
 | `GET` | `/api/v1/reports/inventory` | Qualquer usuário autenticado; ainda não há restrição por papel |
 | `GET` | `/api/v1/reports/sales-summary` | Qualquer usuário autenticado; ainda não há restrição por papel |
 | `GET` | `/api/v1/reports/slow-moving-products` | Qualquer usuário autenticado; ainda não há restrição por papel |
@@ -64,7 +64,7 @@ Os endpoints de produtos ainda não usam `@PreAuthorize`; por isso são acessív
 
 ### SALES
 
-O módulo de vendas não possui atualmente restrição explícita por papel. Os endpoints de venda são acessíveis a qualquer usuário autenticado, inclusive `ADMIN`, `STOCKIST` e `CAIXA`.
+Os endpoints de venda aceitam os papéis `ADMIN` e `CAIXA`. Usuários com outros papéis autenticados, como `STOCKIST`, recebem `403`.
 
 ### Relatórios
 
