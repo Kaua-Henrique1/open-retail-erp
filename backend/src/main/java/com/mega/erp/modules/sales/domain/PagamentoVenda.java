@@ -36,18 +36,18 @@ public class PagamentoVenda {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "venda_id", nullable = false)
-    private Venda sale;
+    private Venda venda;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "forma_pagamento", nullable = false, length = 50)
-    private FormaPagamento paymentMethod;
+    private FormaPagamento formaPagamento;
 
     @Column(name = "valor_pago", nullable = false, precision = 15, scale = 2)
-    private BigDecimal amountPaid;
+    private BigDecimal valorPago;
 
     @Column(name = "nsu_transacao", length = 100)
-    private String transactionNsu;
+    private String nsuTransacao;
 
     @Column(name = "bandeira_cartao", length = 50)
-    private String cardBrand;
+    private String bandeiraCartao;
 }
