@@ -66,6 +66,8 @@ O cadastro de produtos (`POST /api/v1/products`) é acessível a qualquer usuár
 
 Os endpoints de venda aceitam os papéis `ADMIN` e `CAIXA`. Usuários com outros papéis autenticados, como `STOCKIST`, recebem `403`.
 
+Para criar uma venda (`POST /api/v1/sales`), além da autorização, o usuário autenticado deve possuir exatamente um turno de caixa com status `ABERTO`. A venda é associada a esse turno. Se não houver turno aberto, ou se houver mais de um, a operação é rejeitada com `422 Unprocessable Entity`.
+
 ### Relatórios
 
 Os relatórios não possuem restrição explícita por papel. Qualquer usuário autenticado pode consultar os três endpoints de relatório.
