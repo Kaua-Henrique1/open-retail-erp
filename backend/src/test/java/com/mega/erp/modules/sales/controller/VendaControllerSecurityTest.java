@@ -1,6 +1,7 @@
 package com.mega.erp.modules.sales.controller;
 
 import com.mega.erp.infra.exception.GlobalExceptionHandler;
+import com.mega.erp.infra.security.config.AuthConfig;
 import com.mega.erp.infra.security.config.SecurityConfig;
 import com.mega.erp.infra.security.config.SecurityFilter;
 import com.mega.erp.infra.security.config.TokenConfig;
@@ -8,6 +9,7 @@ import com.mega.erp.infra.security.handler.RestAccessDeniedHandler;
 import com.mega.erp.infra.security.handler.RestAuthenticationEntryPoint;
 import com.mega.erp.infra.security.handler.SecurityErrorWriter;
 import com.mega.erp.infra.security.service.UserPrincipalService;
+import com.mega.erp.modules.sales.ports.input.CasoDeUsoCriarVenda;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -15,6 +17,7 @@ import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -22,11 +25,15 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import java.util.List;
 import java.util.UUID;
 
+
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.doReturn;
+import static org.mockito.Mockito.when;
 
 @WebMvcTest(VendaController.class)
 @Import({
@@ -68,10 +75,13 @@ class VendaControllerSecurityTest {
     @MockitoBean
     private UserPrincipalService userPrincipalService;
 
+    @MockitoBean
+    private CasoDeUsoCriarVenda casoDeUsoCriarVenda;
+
     @Test
     void perfilCaixaAcessaTodasAsRotasDeVendas() throws Exception {
         for (MockHttpServletRequestBuilder request : salesRequests()) {
-            mockMvc.perform(request.with(user("cashier").roles("CAIXA")))
+            mockMvc.perform(request.with(user(principal("cashier", "CAIXA"))))
                     .andExpect(status().is2xxSuccessful());
         }
     }
@@ -79,7 +89,7 @@ class VendaControllerSecurityTest {
     @Test
     void perfilAdminAcessaTodasAsRotasDeVendas() throws Exception {
         for (MockHttpServletRequestBuilder request : salesRequests()) {
-            mockMvc.perform(request.with(user("admin").roles("ADMIN")))
+            mockMvc.perform(request.with(user(principal("admin", "ADMIN"))))
                     .andExpect(status().is2xxSuccessful());
         }
     }
@@ -87,7 +97,7 @@ class VendaControllerSecurityTest {
     @Test
     void perfilStockistRecebeForbiddenEmTodasAsRotasDeVendas() throws Exception {
         for (MockHttpServletRequestBuilder request : salesRequests()) {
-            mockMvc.perform(request.with(user("stockist").roles("STOCKIST")))
+            mockMvc.perform(request.with(user(principal("stockist", "STOCKIST"))))
                     .andExpect(status().isForbidden());
         }
     }
@@ -111,5 +121,14 @@ class VendaControllerSecurityTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(STATUS_JSON)
         );
+    }
+
+    private static AuthConfig principal(String username, String role) {
+        AuthConfig principal = mock(AuthConfig.class);
+        when(principal.getId()).thenReturn(UUID.randomUUID());
+        when(principal.getUsername()).thenReturn(username);
+        doReturn(List.of(new SimpleGrantedAuthority("ROLE_" + role)))
+                .when(principal).getAuthorities();
+        return principal;
     }
 }
