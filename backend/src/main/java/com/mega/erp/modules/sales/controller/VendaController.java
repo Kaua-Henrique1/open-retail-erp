@@ -3,6 +3,8 @@ package com.mega.erp.modules.sales.controller;
 import com.mega.erp.modules.sales.dto.RequisicaoVendaDTO;
 import com.mega.erp.modules.sales.dto.RespostaVendaDTO;
 import com.mega.erp.modules.sales.dto.RequisicaoAtualizacaoStatusVendaDTO;
+import com.mega.erp.modules.sales.ports.input.CasoDeUsoCriarVenda;
+import com.mega.erp.infra.security.config.AuthConfig;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -13,6 +15,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.UUID;
@@ -22,6 +25,12 @@ import java.util.UUID;
 @Tag(name = "Vendas", description = "Endpoints para processamento e consulta de pedidos/vendas")
 @SecurityRequirement(name = "bearerAuth")
 public class VendaController {
+
+    private final CasoDeUsoCriarVenda casoDeUsoCriarVenda;
+
+    public VendaController(CasoDeUsoCriarVenda casoDeUsoCriarVenda) {
+        this.casoDeUsoCriarVenda = casoDeUsoCriarVenda;
+    }
 
     @PostMapping
     @PreAuthorize("hasAnyRole('ADMIN', 'CAIXA')")
@@ -38,11 +47,14 @@ public class VendaController {
             @Parameter(description = "Chave de Idempotência para evitar registro/cobrança duplicada", required = true, example = "550e8400-e29b-41d4-a716-446655440000")
             @RequestHeader("Idempotency-Key") String idempotencyKey,
 
-            @Valid @RequestBody RequisicaoVendaDTO request) {
+            @Valid @RequestBody RequisicaoVendaDTO request,
+            @AuthenticationPrincipal AuthConfig principal) {
 
-        // TODO: Chamar o ServicoVenda (Faremos na próxima etapa)
-
-        return ResponseEntity.status(HttpStatus.CREATED).build();
+        RespostaVendaDTO resposta = casoDeUsoCriarVenda.executar(
+                request,
+                idempotencyKey,
+                principal.getId());
+        return ResponseEntity.status(HttpStatus.CREATED).body(resposta);
     }
 
     @GetMapping("/{id}")

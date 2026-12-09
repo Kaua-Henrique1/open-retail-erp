@@ -2,18 +2,22 @@ package com.mega.erp.modules.sales.dto;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotEmpty;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.List;
 import java.util.UUID;
 
 public record RequisicaoVendaDTO(
-        UUID customerId, // Removi a obrigatoriedade (pode ser venda balcão sem cliente)
+        @JsonProperty("customerId")
+        UUID clienteId,
 
         @NotEmpty(message = "A venda deve conter pelo menos um produto")
         @Valid
-        List<ItemVendaDTO> items,
+        @JsonProperty("items")
+        List<ItemVendaDTO> itens,
 
         @NotEmpty(message = "A venda deve conter pelo menos um pagamento")
-        @Valid // Exige que o Spring valide os itens da lista de pagamento (valor positivo, etc)
-        List<PagamentoDTO> payments
+        @Valid
+        @JsonProperty("payments")
+        List<PagamentoDTO> pagamentos
 ) {}
