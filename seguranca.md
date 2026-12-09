@@ -38,7 +38,7 @@ O JWT contém a autoridade no claim `role`.
 | `POST` | `/api/v1/stock/inbound/xml-preview` | `ADMIN` ou `STOCKIST` |
 | `POST` | `/api/v1/stock/inbound/confirm` | `ADMIN` ou `STOCKIST` |
 | `POST` | `/api/v1/products` | Qualquer usuário autenticado; ainda não há restrição por papel |
-| `GET` | `/api/v1/products/ean/{barcode}` | Qualquer usuário autenticado; ainda não há restrição por papel |
+| `GET` | `/api/v1/products/ean/{barcode}` | `ADMIN`, `STOCKIST` ou `CAIXA` |
 | `POST` | `/api/v1/sales` | `ADMIN` ou `CAIXA` |
 | `GET` | `/api/v1/sales/{id}` | `ADMIN` ou `CAIXA` |
 | `PATCH` | `/api/v1/sales/{id}/status` | `ADMIN` ou `CAIXA` |
@@ -61,11 +61,13 @@ As rotas de documentação abaixo são públicas:
 
 O módulo de estoque possui restrição explícita apenas em `/api/v1/stock/inbound/**`. Esses endpoints aceitam `ADMIN` e `STOCKIST`.
 
-Os endpoints de produtos ainda não usam `@PreAuthorize`; por isso são acessíveis a qualquer papel autenticado.
+O cadastro de produtos (`POST /api/v1/products`) é acessível a qualquer usuário autenticado. A consulta por código de barras (`GET /api/v1/products/ean/{barcode}`) aceita `ADMIN`, `STOCKIST` e `CAIXA`.
 
 ### SALES
 
 Os endpoints de venda aceitam os papéis `ADMIN` e `CAIXA`. Usuários com outros papéis autenticados, como `STOCKIST`, recebem `403`.
+
+Para criar uma venda (`POST /api/v1/sales`), além da autorização, o usuário autenticado deve possuir exatamente um turno de caixa com status `ABERTO`. A venda é associada a esse turno. Se não houver turno aberto, ou se houver mais de um, a operação é rejeitada com `422 Unprocessable Entity`.
 
 ### Relatórios
 
