@@ -1,53 +1,82 @@
 @host = http://localhost:8080
+@seed_password = MegaErpDev@123
+@company_id = 00000000-0000-4000-8000-000000000001
+@branch_id = 00000000-0000-4000-8000-000000000101
+@supplier_id = 00000000-0000-4000-8000-000000000201
+@customer_id = 00000000-0000-4000-8000-000000000203
+@category_id = 00000000-0000-4000-8000-000000000402
+@item_id = 00000000-0000-4000-8000-000000010001
+@barcode = 7891000000014
+@low_stock_item_id = 00000000-0000-4000-8000-000000010004
 
-# Variaveis de exemplo
-@token = COLOQUE_AQUI_O_ACCESS_TOKEN_RETORNADO_NO_LOGIN
-@branch_id = 11111111-1111-1111-1111-111111111111
-@supplier_id = 22222222-2222-2222-2222-222222222222
-@item_id = 33333333-3333-3333-3333-333333333333
-@batch_id = 44444444-4444-4444-4444-444444444444
-@sale_id = 123e4567-e89b-12d3-a456-426614174000
-@customer_id = 987fcdeb-51a2-43d7-9012-345678901234
-@product_id = 550e8400-e29b-41d4-a716-446655440000
-@barcode = 7891234567890
-@idempotency_key = 550e8400-e29b-41d4-a716-446655440000
-@xml_file = /caminho/para/nota-fiscal.xml
+# Inicie o backend com o perfil dev e execute os logins antes das rotas protegidas.
 
-
-### =========================================
-### AUTENTICACAO
-### POST /api/v1/autenticacao/entrar
-### =========================================
-
-# @name login
+### Login do administrador (200)
+# @name login_admin
 POST {{host}}/api/v1/autenticacao/entrar
 Content-Type: application/json
 
 {
-  "email": "admin@retailerp.com",
-  "password": "Admin@123"
+  "email": "admin@megaerp.com",
+  "password": "{{seed_password}}"
 }
 
-# No VS Code REST Client, o token pode ser capturado automaticamente com:
-# @token = {{login.response.body.accessToken}}
-# Se o plugin nao fizer essa captura, copie accessToken da resposta acima.
+> {%
+    client.global.clear("admin_token");
+    if (response.status === 200) {
+        client.global.set("admin_token", response.body.accessToken);
+    }
+%}
 
-
-### POST /api/v1/autenticacao/registrar
-### Requer usuario autenticado com perfil ADMIN
-POST {{host}}/api/v1/autenticacao/registrar
-Authorization: Bearer {{token}}
+### Login do estoquista (200)
+# @name login_stock
+POST {{host}}/api/v1/autenticacao/entrar
 Content-Type: application/json
 
 {
-  "email": "estoquista@retailerp.com",
+  "email": "estoquista@megaerp.com",
+  "password": "{{seed_password}}"
+}
+
+> {%
+    client.global.clear("stock_token");
+    if (response.status === 200) {
+        client.global.set("stock_token", response.body.accessToken);
+    }
+%}
+
+### Login do caixa com turno aberto (200)
+# @name login_cashier
+POST {{host}}/api/v1/autenticacao/entrar
+Content-Type: application/json
+
+{
+  "email": "caixa@megaerp.com",
+  "password": "{{seed_password}}"
+}
+
+> {%
+    client.global.clear("cashier_token");
+    if (response.status === 200) {
+        client.global.set("cashier_token", response.body.accessToken);
+    }
+%}
+
+### Registro de estoquista (requer ADMIN)
+# O primeiro cadastro retorna 201. Repetir com o mesmo e-mail retorna 409.
+POST {{host}}/api/v1/autenticacao/registrar
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "email": "estoquista.extra@megaerp.com",
   "password": "Senha@123",
   "role": "STOCKIST"
 }
 
-### Validacao negativa do registro
+### Validação negativa do registro (400)
 POST {{host}}/api/v1/autenticacao/registrar
-Authorization: Bearer {{token}}
+Authorization: Bearer {{admin_token}}
 Content-Type: application/json
 
 {
@@ -57,92 +86,134 @@ Content-Type: application/json
 }
 
 
-### =========================================
-### ESTOQUE / PRODUTOS
-### POST /api/v1/products
-### =========================================
-
+### Cadastro de produto e saldo inicial (201)
 POST {{host}}/api/v1/products
-Authorization: Bearer {{token}}
+Authorization: Bearer {{stock_token}}
 Content-Type: application/json
 
 {
-  "name": "Camiseta Algodao Premium M",
-  "barcode": "{{barcode}}",
-  "price": 89.90,
+  "companyId": "{{company_id}}",
+  "type": "PRODUTO",
+  "name": "Pano de microfibra 30 x 30 cm",
+  "price": 5.90,
   "quantity": 50,
   "minQuantity": 5,
-  "category": "VESTUARIO"
+  "categoryId": "{{category_id}}",
+  "branchId": "{{branch_id}}"
 }
 
-### GET /api/v1/products/ean/{barcode}
+### Consulta por EAN do prendedor de roupa (200)
 GET {{host}}/api/v1/products/ean/{{barcode}}
-Authorization: Bearer {{token}}
+Authorization: Bearer {{stock_token}}
 
 
-### =========================================
-### ENTRADA DE ESTOQUE
-### POST /api/v1/stock/inbound/xml-preview
-### =========================================
-
+### Prévia de entrada com XML de exemplo (200)
 POST {{host}}/api/v1/stock/inbound/xml-preview
-Authorization: Bearer {{token}}
-Content-Type: multipart/form-data
+Authorization: Bearer {{stock_token}}
+Content-Type: multipart/form-data; boundary=retail-erp-nfe
 
-file=@{{xml_file}}
+--retail-erp-nfe
+Content-Disposition: form-data; name="file"; filename="nota-demo.xml"
+Content-Type: application/xml
 
-### POST /api/v1/stock/inbound/confirm
+<nfeProc>
+  <NFe>
+    <infNFe Id="NFe23261200000000000272550010000000011000000010">
+      <emit>
+        <CNPJ>00000000000272</CNPJ>
+        <xNome>Distribuidora Avenida Ltda.</xNome>
+      </emit>
+      <det>
+        <prod>
+          <cEAN>{{barcode}}</cEAN>
+          <xProd>Prendedor de roupa plástico 12 un</xProd>
+          <qCom>10.000</qCom>
+          <vUnCom>4.28</vUnCom>
+        </prod>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>
+--retail-erp-nfe--
+
+### Confirmação manual de entrada do prendedor de roupa (200)
+# Executar altera o saldo da Matriz. Cada execução usa um novo documento de exemplo.
 POST {{host}}/api/v1/stock/inbound/confirm
-Authorization: Bearer {{token}}
+Authorization: Bearer {{stock_token}}
 Content-Type: application/json
 
 {
   "branchId": "{{branch_id}}",
   "supplierId": "{{supplier_id}}",
-  "originDocument": "35240123456789012345678901234567890123456789",
+  "originDocument": "ENTRADA-DEMO-{{$uuid}}",
   "items": [
     {
       "itemId": "{{item_id}}",
       "quantityConfirmed": 10.000,
-      "unitValue": 45.50,
-      "apportionedTaxes": 12.35,
-      "batchId": "{{batch_id}}"
+      "unitValue": 4.28,
+      "apportionedTaxes": 0
     }
   ]
 }
 
-
-### =========================================
-### VENDAS
-### POST /api/v1/sales
-### =========================================
-
-POST {{host}}/api/v1/sales
-Authorization: Bearer {{token}}
+### Baixa manual do prendedor de roupa (200)
+POST {{host}}/api/v1/stock/write-off
+Authorization: Bearer {{stock_token}}
 Content-Type: application/json
-Idempotency-Key: {{idempotency_key}}
+
+{
+  "productId": "{{item_id}}",
+  "branchId": "{{branch_id}}",
+  "quantity": 1,
+  "reason": "AVARIADO"
+}
+
+### Baixa acima do saldo inicial do pote hermético (422)
+POST {{host}}/api/v1/stock/write-off
+Authorization: Bearer {{stock_token}}
+Content-Type: application/json
+
+{
+  "productId": "{{low_stock_item_id}}",
+  "branchId": "{{branch_id}}",
+  "quantity": 3,
+  "reason": "PERDA"
+}
+
+### Venda de balcão com dois pacotes de prendedores (201)
+POST {{host}}/api/v1/sales
+Authorization: Bearer {{cashier_token}}
+Content-Type: application/json
+Idempotency-Key: {{$uuid}}
 
 {
   "customerId": "{{customer_id}}",
   "items": [
     {
-      "productId": "{{product_id}}",
+      "productId": "{{item_id}}",
       "quantity": 2
     }
   ],
   "payments": [
     {
       "method": "PIX",
-      "amount": 179.80
+      "amount": 13.80
     }
   ]
 }
 
-### Venda sem itens (validacao negativa)
+> {%
+    client.global.clear("sale_id");
+    if (response.status === 201) {
+        client.global.set("sale_id", response.body.id);
+    }
+%}
+
+### Venda sem itens e pagamentos (400)
 POST {{host}}/api/v1/sales
-Authorization: Bearer {{token}}
+Authorization: Bearer {{cashier_token}}
 Content-Type: application/json
-Idempotency-Key: 660e8400-e29b-41d4-a716-446655440001
+Idempotency-Key: {{$uuid}}
 
 {
   "customerId": null,
@@ -150,48 +221,26 @@ Idempotency-Key: 660e8400-e29b-41d4-a716-446655440001
   "payments": []
 }
 
-### GET /api/v1/sales/{id}
+### Consulta de venda (200 sem corpo no controller atual)
+# Execute a venda de balcão para preencher sale_id.
 GET {{host}}/api/v1/sales/{{sale_id}}
-Authorization: Bearer {{token}}
+Authorization: Bearer {{cashier_token}}
 
-### PATCH /api/v1/sales/{id}/status
-### Valores aceitos pelo enum: PENDENTE, CONCLUIDA, CANCELADA
+### Atualização de status (200 sem persistência)
+# Valores aceitos: PENDENTE, CONCLUIDA, CANCELADA.
 PATCH {{host}}/api/v1/sales/{{sale_id}}/status
-Authorization: Bearer {{token}}
+Authorization: Bearer {{cashier_token}}
 Content-Type: application/json
 
 {
   "status": "PENDENTE"
 }
 
-### Status invalido (validacao negativa)
+### Status obrigatório ausente (400)
 PATCH {{host}}/api/v1/sales/{{sale_id}}/status
-Authorization: Bearer {{token}}
+Authorization: Bearer {{cashier_token}}
 Content-Type: application/json
 
 {
-  "status": "PAID"
+  "status": null
 }
-
-
-### =========================================
-### RELATORIOS
-### GET /api/v1/reports/slow-moving-products
-### =========================================
-
-GET {{host}}/api/v1/reports/slow-moving-products?dias_sem_giro=30&categoria=ROUPAS
-Authorization: Bearer {{token}}
-
-### GET /api/v1/reports/sales-summary
-### Valores aceitos para periodo: HOJE, ULTIMOS_7_DIAS, PERSONALIZADO
-GET {{host}}/api/v1/reports/sales-summary?periodo=ULTIMOS_7_DIAS
-Authorization: Bearer {{token}}
-
-### Personalizado
-GET {{host}}/api/v1/reports/sales-summary?periodo=PERSONALIZADO&data_inicio=2026-12-01T00:00:00&data_fim=2026-12-02T23:59:59
-Authorization: Bearer {{token}}
-
-### GET /api/v1/reports/inventory
-### Valores aceitos para status_estoque: TODOS, ABAIXO_MINIMO, NORMAL
-GET {{host}}/api/v1/reports/inventory?categoria=ROUPAS&status_estoque=ABAIXO_MINIMO&page=1&limit=20
-Authorization: Bearer {{token}}

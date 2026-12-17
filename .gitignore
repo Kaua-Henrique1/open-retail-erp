@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+http-client.private.env.json
 
 # ===== Backend (Maven / Spring) =====
 backend/target/
