@@ -1,4 +1,4 @@
-@host = http://localhost:8080
+@baseUrl = http://localhost:8080
 @seed_password = MegaErpDev@123
 @company_id = 00000000-0000-4000-8000-000000000001
 @branch_id = 00000000-0000-4000-8000-000000000101
@@ -9,11 +9,14 @@
 @barcode = 7891000000014
 @low_stock_item_id = 00000000-0000-4000-8000-000000010004
 
+# Terminal 00000000-0000-4000-8000-000000000501 e turno aberto 00000000-0000-4000-8000-000000000601
+# são associados pelo backend ao login do caixa.
+# IntelliJ HTTP Client ou VS Code com a extensão httpYac.
 # Inicie o backend com o perfil dev e execute os logins antes das rotas protegidas.
 
 ### Login do administrador (200)
 # @name login_admin
-POST {{host}}/api/v1/autenticacao/entrar
+POST {{baseUrl}}/api/v1/autenticacao/entrar
 Content-Type: application/json
 
 {
@@ -30,7 +33,7 @@ Content-Type: application/json
 
 ### Login do estoquista (200)
 # @name login_stock
-POST {{host}}/api/v1/autenticacao/entrar
+POST {{baseUrl}}/api/v1/autenticacao/entrar
 Content-Type: application/json
 
 {
@@ -47,7 +50,7 @@ Content-Type: application/json
 
 ### Login do caixa com turno aberto (200)
 # @name login_cashier
-POST {{host}}/api/v1/autenticacao/entrar
+POST {{baseUrl}}/api/v1/autenticacao/entrar
 Content-Type: application/json
 
 {
@@ -64,7 +67,7 @@ Content-Type: application/json
 
 ### Registro de estoquista (requer ADMIN)
 # O primeiro cadastro retorna 201. Repetir com o mesmo e-mail retorna 409.
-POST {{host}}/api/v1/autenticacao/registrar
+POST {{baseUrl}}/api/v1/autenticacao/registrar
 Authorization: Bearer {{admin_token}}
 Content-Type: application/json
 
@@ -74,20 +77,8 @@ Content-Type: application/json
   "role": "STOCKIST"
 }
 
-### Validação negativa do registro (400)
-POST {{host}}/api/v1/autenticacao/registrar
-Authorization: Bearer {{admin_token}}
-Content-Type: application/json
-
-{
-  "email": "email-invalido",
-  "password": "",
-  "role": "STOCKIST"
-}
-
-
 ### Cadastro de produto e saldo inicial (201)
-POST {{host}}/api/v1/products
+POST {{baseUrl}}/api/v1/products
 Authorization: Bearer {{stock_token}}
 Content-Type: application/json
 
@@ -102,50 +93,37 @@ Content-Type: application/json
   "branchId": "{{branch_id}}"
 }
 
-### Consulta por EAN do prendedor de roupa (200)
-GET {{host}}/api/v1/products/ean/{{barcode}}
-Authorization: Bearer {{stock_token}}
-
+### Leitura no caixa: consultar prendedor pelo EAN (200)
+GET {{baseUrl}}/api/v1/products/ean/{{barcode}}
+Authorization: Bearer {{cashier_token}}
 
 ### Prévia de entrada com XML de exemplo (200)
-POST {{host}}/api/v1/stock/inbound/xml-preview
+POST {{baseUrl}}/api/v1/stock/inbound/xml-preview
 Authorization: Bearer {{stock_token}}
 Content-Type: multipart/form-data; boundary=retail-erp-nfe
 
 --retail-erp-nfe
-Content-Disposition: form-data; name="file"; filename="nota-demo.xml"
+Content-Disposition: form-data; name="file"; filename="nfe-exemplo.xml"
 Content-Type: application/xml
 
-<nfeProc>
-  <NFe>
-    <infNFe Id="NFe23261200000000000272550010000000011000000010">
-      <emit>
-        <CNPJ>00000000000272</CNPJ>
-        <xNome>Distribuidora Avenida Ltda.</xNome>
-      </emit>
-      <det>
-        <prod>
-          <cEAN>{{barcode}}</cEAN>
-          <xProd>Prendedor de roupa plástico 12 un</xProd>
-          <qCom>10.000</qCom>
-          <vUnCom>4.28</vUnCom>
-        </prod>
-      </det>
-    </infNFe>
-  </NFe>
-</nfeProc>
+< ./nfe-exemplo.xml
 --retail-erp-nfe--
 
+> {%
+    client.assert(response.status === 200 && response.body.readyForConfirmation, "Confira os itens da prévia");
+    client.global.set("documentoNfe", response.body.originDocument);
+%}
+
 ### Confirmação manual de entrada do prendedor de roupa (200)
-# Executar altera o saldo da Matriz. Cada execução usa um novo documento de exemplo.
-POST {{host}}/api/v1/stock/inbound/confirm
+# Executar altera o saldo da Matriz. Usa a chave da prévia acima.
+POST {{baseUrl}}/api/v1/stock/inbound/confirm
 Authorization: Bearer {{stock_token}}
 Content-Type: application/json
 
 {
   "branchId": "{{branch_id}}",
   "supplierId": "{{supplier_id}}",
-  "originDocument": "ENTRADA-DEMO-{{$uuid}}",
+  "originDocument": "{{documentoNfe}}",
   "items": [
     {
       "itemId": "{{item_id}}",
@@ -157,7 +135,7 @@ Content-Type: application/json
 }
 
 ### Baixa manual do prendedor de roupa (200)
-POST {{host}}/api/v1/stock/write-off
+POST {{baseUrl}}/api/v1/stock/write-off
 Authorization: Bearer {{stock_token}}
 Content-Type: application/json
 
@@ -168,20 +146,8 @@ Content-Type: application/json
   "reason": "AVARIADO"
 }
 
-### Baixa acima do saldo inicial do pote hermético (422)
-POST {{host}}/api/v1/stock/write-off
-Authorization: Bearer {{stock_token}}
-Content-Type: application/json
-
-{
-  "productId": "{{low_stock_item_id}}",
-  "branchId": "{{branch_id}}",
-  "quantity": 3,
-  "reason": "PERDA"
-}
-
-### Venda de balcão com dois pacotes de prendedores (201)
-POST {{host}}/api/v1/sales
+### Venda pendente: dois pacotes de R$ 6,90, com pagamento misto (201)
+POST {{baseUrl}}/api/v1/sales
 Authorization: Bearer {{cashier_token}}
 Content-Type: application/json
 Idempotency-Key: {{$uuid}}
@@ -197,7 +163,11 @@ Idempotency-Key: {{$uuid}}
   "payments": [
     {
       "method": "PIX",
-      "amount": 13.80
+      "amount": 10.00
+    },
+    {
+      "method": "DINHEIRO",
+      "amount": 3.80
     }
   ]
 }
@@ -209,8 +179,49 @@ Idempotency-Key: {{$uuid}}
     }
 %}
 
+### Consulta da venda registrada (200)
+# Execute a venda de balcão para preencher sale_id.
+GET {{baseUrl}}/api/v1/sales/{{sale_id}}
+Authorization: Bearer {{cashier_token}}
+
+### Cancelamento da venda pendente (200)
+# Execute após consultar a venda.
+PATCH {{baseUrl}}/api/v1/sales/{{sale_id}}/status
+Authorization: Bearer {{cashier_token}}
+Content-Type: application/json
+
+{
+  "status": "CANCELADA",
+  "reason": "Cancelamento solicitado pelo cliente"
+}
+
+# Casos negativos opcionais (executar separadamente).
+
+### Validação negativa do registro (400)
+POST {{baseUrl}}/api/v1/autenticacao/registrar
+Authorization: Bearer {{admin_token}}
+Content-Type: application/json
+
+{
+  "email": "email-invalido",
+  "password": "",
+  "role": "STOCKIST"
+}
+
+### Baixa acima do saldo inicial do pote hermético (422)
+POST {{baseUrl}}/api/v1/stock/write-off
+Authorization: Bearer {{stock_token}}
+Content-Type: application/json
+
+{
+  "productId": "{{low_stock_item_id}}",
+  "branchId": "{{branch_id}}",
+  "quantity": 3,
+  "reason": "PERDA"
+}
+
 ### Venda sem itens e pagamentos (400)
-POST {{host}}/api/v1/sales
+POST {{baseUrl}}/api/v1/sales
 Authorization: Bearer {{cashier_token}}
 Content-Type: application/json
 Idempotency-Key: {{$uuid}}
@@ -221,23 +232,8 @@ Idempotency-Key: {{$uuid}}
   "payments": []
 }
 
-### Consulta de venda (200 sem corpo no controller atual)
-# Execute a venda de balcão para preencher sale_id.
-GET {{host}}/api/v1/sales/{{sale_id}}
-Authorization: Bearer {{cashier_token}}
-
-### Atualização de status (200 sem persistência)
-# Valores aceitos: PENDENTE, CONCLUIDA, CANCELADA.
-PATCH {{host}}/api/v1/sales/{{sale_id}}/status
-Authorization: Bearer {{cashier_token}}
-Content-Type: application/json
-
-{
-  "status": "PENDENTE"
-}
-
 ### Status obrigatório ausente (400)
-PATCH {{host}}/api/v1/sales/{{sale_id}}/status
+PATCH {{baseUrl}}/api/v1/sales/{{sale_id}}/status
 Authorization: Bearer {{cashier_token}}
 Content-Type: application/json
 

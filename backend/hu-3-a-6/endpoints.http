@@ -1,0 +1,125 @@
+# IntelliJ IDEA · HTTP Client
+# Com o PostgreSQL disponível, inicie o backend com o perfil dev para carregar os usuários do seed.
+# Clique em ▶ nos dois logins abaixo. Cada resposta salva o accessToken usado pelas próximas requisições.
+# Execute as HUs em ordem. Se o token expirar, execute novamente o login do perfil correspondente.
+# Ajuste baseUrl se o backend estiver em outro endereço ou porta.
+@baseUrl = http://localhost:8080
+@seed_password = MegaErpDev@123
+@branch_id = 00000000-0000-4000-8000-000000000101
+@supplier_id = 00000000-0000-4000-8000-000000000201
+@customer_id = 00000000-0000-4000-8000-000000000203
+@item_id = 00000000-0000-4000-8000-000000010001
+@barcode = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJyZXRhaWwtZXJwLWFwaSIsInN1YiI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDMwMyIsInJvbGUiOiJST0xFX0NBSVhBIiwiaWF0IjoxNzk3NTQ1MDI5LCJleHAiOjE3OTc1NTIyMjl9.zeNQyC0P4qFKkAxj5opLXp2fmlyehvNXWwl_vLKlxjo
+
+### Obter Bearer token do estoquista · HUs 3 e 4
+# @name login_stock
+POST {{baseUrl}}/api/v1/autenticacao/entrar
+Content-Type: application/json
+
+{
+  "email": "estoquista@megaerp.com",
+  "password": "{{seed_password}}"
+}
+
+> {%
+    client.global.clear("stock_token");
+    if (response.status === 200) {
+        client.global.set("stock_token", response.body.accessToken);
+    }
+%}
+
+### Obter Bearer token do caixa com turno aberto · HUs 5 e 6
+# @name login_cashier
+POST {{baseUrl}}/api/v1/autenticacao/entrar
+Content-Type: application/json
+
+{
+  "email": "caixa@megaerp.com",
+  "password": "{{seed_password}}"
+}
+
+> {%
+    client.global.clear("cashier_token");
+    if (response.status === 200) {
+        client.global.set("cashier_token", response.body.accessToken);
+    }
+%}
+
+### HU 3 — Prévia da NF-e
+POST {{baseUrl}}/api/v1/stock/inbound/xml-preview
+Authorization: Bearer {{stock_token}}
+Content-Type: multipart/form-data; boundary=retail-erp-nfe
+
+--retail-erp-nfe
+Content-Disposition: form-data; name="file"; filename="nfe-exemplo.xml"
+Content-Type: application/xml
+
+< ../nfe-exemplo.xml
+--retail-erp-nfe--
+
+> {%
+    client.assert(response.status === 200 && response.body.readyForConfirmation, "Confira os itens da prévia");
+    client.global.set("documentoNfe", response.body.originDocument);
+%}
+
+### HU 3 — Confirmar entrada na Matriz
+# Executar altera o saldo da Matriz. Usa a chave da prévia acima.
+POST {{baseUrl}}/api/v1/stock/inbound/confirm
+Authorization: Bearer {{stock_token}}
+Content-Type: application/json
+
+{
+  "branchId": "{{branch_id}}",
+  "supplierId": "{{supplier_id}}",
+  "originDocument": "{{documentoNfe}}",
+  "items": [
+    {
+      "itemId": "{{item_id}}",
+      "quantityConfirmed": 10.000,
+      "unitValue": 4.28,
+      "apportionedTaxes": 0
+    }
+  ]
+}
+
+### HU 4 — Baixar uma unidade avariada
+POST {{baseUrl}}/api/v1/stock/write-off
+Authorization: Bearer {{stock_token}}
+Content-Type: application/json
+
+{
+  "productId": "{{item_id}}",
+  "branchId": "{{branch_id}}",
+  "quantity": 1,
+  "reason": "AVARIADO"
+}
+
+### HU 5 — Consultar o produto lido pelo caixa
+GET {{baseUrl}}/api/v1/products/ean/{{barcode}}
+Authorization: Bearer {{cashier_token}}
+
+### HUs 5 e 6 — Registrar venda com PIX e dinheiro
+POST {{baseUrl}}/api/v1/sales
+Authorization: Bearer {{cashier_token}}
+Content-Type: application/json
+Idempotency-Key: {{$uuid}}
+
+{
+  "customerId": "{{customer_id}}",
+  "items": [
+    {
+      "productId": "{{item_id}}",
+      "quantity": 2
+    }
+  ],
+  "payments": [
+    {
+      "method": "PIX",
+      "amount": 10.00
+    },
+    {
+      "method": "DINHEIRO",
+      "amount": 3.80
+    }
+  ]
+}

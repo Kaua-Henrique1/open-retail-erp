@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<nfeProc>
+  <NFe>
+    <infNFe Id="NFe23261200000000000272550010000000011000000010">
+      <emit>
+        <CNPJ>00000000000272</CNPJ>
+        <xNome>Distribuidora Avenida Ltda.</xNome>
+      </emit>
+      <det>
+        <prod>
+          <cEAN>7891000000014</cEAN>
+          <xProd>Prendedor de roupa plástico 12 un</xProd>
+          <qCom>10.000</qCom>
+          <vUnCom>4.28</vUnCom>
+        </prod>
+      </det>
+    </infNFe>
+  </NFe>
+</nfeProc>
