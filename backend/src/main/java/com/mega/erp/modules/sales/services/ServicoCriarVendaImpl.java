@@ -43,7 +43,7 @@ public class ServicoCriarVendaImpl implements CasoDeUsoCriarVenda {
                     "A chave de idempotencia ja foi utilizada");
         }
 
-        List<TurnoCaixa> turnosAbertos = repositorioTurnoCaixa.findByUserIdAndStatus(
+        List<TurnoCaixa> turnosAbertos = repositorioTurnoCaixa.buscarPorOperadorEStatusComBloqueio(
                 utilizadorId,
                 StatusTurno.ABERTO);
         if (turnosAbertos.isEmpty()) {
@@ -55,8 +55,13 @@ public class ServicoCriarVendaImpl implements CasoDeUsoCriarVenda {
                     "O utilizador autenticado possui mais de um turno de caixa aberto");
         }
 
+        TurnoCaixa turno = turnosAbertos.get(0);
+        if (turno.getStatus() != StatusTurno.ABERTO) {
+            throw new BusinessValidationException("O turno de caixa já foi encerrado");
+        }
+
         Venda venda = Venda.builder()
-                .turnoCaixa(turnosAbertos.get(0))
+                .turnoCaixa(turno)
                 .status(StatusVenda.PENDENTE)
                 .dataHoraVenda(LocalDateTime.now())
                 .build();

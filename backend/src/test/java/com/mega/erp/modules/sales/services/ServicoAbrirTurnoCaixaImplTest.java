@@ -3,10 +3,13 @@ package com.mega.erp.modules.sales.services;
 import com.mega.erp.infra.exception.BusinessValidationException;
 import com.mega.erp.infra.exception.ConflictException;
 import com.mega.erp.modules.sales.domain.StatusTurno;
-import com.mega.erp.modules.sales.domain.MovimentacaoCaixa;
+import com.mega.erp.infra.exception.UnprocessableEntityException;
 import com.mega.erp.modules.sales.domain.TerminalCaixa;
 import com.mega.erp.modules.sales.domain.TurnoCaixa;
-import com.mega.erp.modules.sales.domain.TipoMovimentacaoCaixa;
+import java.time.LocalDateTime;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import static org.mockito.ArgumentMatchers.eq;
 import com.mega.erp.modules.sales.dto.RequisicaoAberturaTurnoDTO;
 import com.mega.erp.modules.sales.dto.RequisicaoFechamentoTurnoDTO;
 import com.mega.erp.modules.sales.repository.RepositorioMovimentacaoCaixa;
@@ -123,16 +126,7 @@ class ServicoAbrirTurnoCaixaImplTest {
                 .status(StatusTurno.ABERTO)
                 .build();
         when(repositorioTurnoCaixa.buscarPorIdComBloqueio(turnoId)).thenReturn(Optional.of(turno));
-        when(repositorioMovimentacaoCaixa.findByCashShift_IdOrderByOccurredAtAscIdAsc(turnoId))
-                .thenReturn(List.of(
-                        MovimentacaoCaixa.builder()
-                                .movementType(TipoMovimentacaoCaixa.SUPRIMENTO)
-                                .amount(new BigDecimal("10.00"))
-                                .build(),
-                        MovimentacaoCaixa.builder()
-                                .movementType(TipoMovimentacaoCaixa.SANGRIA)
-                                .amount(new BigDecimal("5.00"))
-                                .build()));
+        when(repositorioMovimentacaoCaixa.totalMovimentado(turnoId)).thenReturn(new BigDecimal("5.00"));
         when(repositorioTurnoCaixa.saveAndFlush(turno)).thenReturn(turno);
 
         var fechado = service.fechar(
@@ -158,8 +152,7 @@ class ServicoAbrirTurnoCaixaImplTest {
                 .status(StatusTurno.ABERTO)
                 .build();
         when(repositorioTurnoCaixa.buscarPorIdComBloqueio(turnoId)).thenReturn(Optional.of(turno));
-        when(repositorioMovimentacaoCaixa.findByCashShift_IdOrderByOccurredAtAscIdAsc(turnoId))
-                .thenReturn(List.of());
+        when(repositorioMovimentacaoCaixa.totalMovimentado(turnoId)).thenReturn(BigDecimal.ZERO);
         when(repositorioTurnoCaixa.saveAndFlush(turno)).thenReturn(turno);
 
         var fechamento = service.fechar(
@@ -169,5 +162,31 @@ class ServicoAbrirTurnoCaixaImplTest {
                 false);
 
         assertEquals(StatusTurno.COM_QUEBRA, fechamento.status());
+    }
+
+    @Test
+    void listaTurnosComFlagsDosFiltrosInformados() {
+        UUID operador = UUID.randomUUID();
+        LocalDateTime inicio = LocalDateTime.now();
+        when(repositorioTurnoCaixa.buscar(eq(false), eq(null), eq(false), eq(null),
+                eq(true), eq(inicio), eq(false), eq(null), eq(true), eq(operador), any(Pageable.class)))
+                .thenReturn(Page.empty());
+
+        assertEquals(0, service.listar(null, null, null, inicio, null, 0, 10, operador, false)
+                .getTotalElements());
+    }
+
+    @Test
+    void rejeitaFechamentoComSaldoForaDoLimite() {
+        UUID operador = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        var turno = TurnoCaixa.builder().id(id).userId(operador).status(StatusTurno.ABERTO)
+                .openingBalance(new BigDecimal("9999999999999.99")).build();
+        when(repositorioTurnoCaixa.buscarPorIdComBloqueio(id)).thenReturn(Optional.of(turno));
+        when(repositorioMovimentacaoCaixa.totalMovimentado(id)).thenReturn(BigDecimal.ONE);
+
+        assertThrows(UnprocessableEntityException.class, () -> service.fechar(id,
+                new RequisicaoFechamentoTurnoDTO(BigDecimal.ZERO), operador, false));
+        verify(repositorioTurnoCaixa, never()).saveAndFlush(any());
     }
 }

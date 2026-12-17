@@ -1,6 +1,7 @@
 package com.mega.erp.modules.sales.services;
 
 import com.mega.erp.infra.exception.ConflictException;
+import com.mega.erp.infra.exception.UnprocessableEntityException;
 import com.mega.erp.modules.sales.domain.MovimentacaoCaixa;
 import com.mega.erp.modules.sales.domain.StatusTurno;
 import com.mega.erp.modules.sales.domain.TerminalCaixa;
@@ -45,6 +46,7 @@ class ServicoMovimentacaoCaixaImplTest {
         UUID turnoId = UUID.randomUUID();
         TurnoCaixa turno = turno(turnoId, operadorId, StatusTurno.ABERTO);
         when(repositorioTurnoCaixa.buscarPorIdComBloqueio(turnoId)).thenReturn(Optional.of(turno));
+        when(repositorioMovimentacaoCaixa.totalMovimentado(turnoId)).thenReturn(BigDecimal.ZERO);
         when(repositorioMovimentacaoCaixa.save(any(MovimentacaoCaixa.class)))
                 .thenAnswer(invocation -> {
                     MovimentacaoCaixa movimento = invocation.getArgument(0);
@@ -100,6 +102,21 @@ class ServicoMovimentacaoCaixaImplTest {
                                 "Fundo"),
                         UUID.randomUUID(),
                         false));
+    }
+
+    @Test
+    void rejeitaSuprimentoQuandoSaldoAcumuladoExcedeLimite() {
+        UUID operador = UUID.randomUUID();
+        UUID id = UUID.randomUUID();
+        var turno = turno(id, operador, StatusTurno.ABERTO);
+        turno.setOpeningBalance(BigDecimal.ONE);
+        when(repositorioTurnoCaixa.buscarPorIdComBloqueio(id)).thenReturn(Optional.of(turno));
+        when(repositorioMovimentacaoCaixa.totalMovimentado(id)).thenReturn(new BigDecimal("9999999999998.99"));
+
+        assertThrows(UnprocessableEntityException.class, () -> service.registrar(id,
+                new RequisicaoMovimentacaoCaixaDTO(TipoMovimentacaoCaixa.SUPRIMENTO,
+                        new BigDecimal("0.01"), "Fundo"), operador, false));
+        verify(repositorioMovimentacaoCaixa, never()).save(any());
     }
 
     private TurnoCaixa turno(UUID id, UUID userId, StatusTurno status) {

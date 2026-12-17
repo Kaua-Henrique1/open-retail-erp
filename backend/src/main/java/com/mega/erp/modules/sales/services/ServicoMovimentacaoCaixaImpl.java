@@ -40,6 +40,9 @@ public class ServicoMovimentacaoCaixaImpl implements CasoDeUsoMovimentacaoCaixa 
             throw new ConflictException("Nao e possivel movimentar turno encerrado");
         }
 
+        var totalMovimentado = repositorioMovimentacaoCaixa.totalMovimentado(turnoId);
+        turno.calcularSaldo(totalMovimentado.add(requisicao.tipo().apply(requisicao.valor())));
+
         MovimentacaoCaixa movimentacao = repositorioMovimentacaoCaixa.save(
                 MovimentacaoCaixa.builder()
                         .cashShift(turno)

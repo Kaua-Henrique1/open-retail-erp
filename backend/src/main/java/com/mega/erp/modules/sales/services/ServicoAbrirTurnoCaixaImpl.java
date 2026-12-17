@@ -96,7 +96,9 @@ public class ServicoAbrirTurnoCaixaImpl implements CasoDeUsoAbrirTurnoCaixa {
                 tamanho,
                 Sort.by(Sort.Order.desc("openedAt"), Sort.Order.desc("id")));
         return repositorioTurnoCaixa.buscar(
-                        status, terminalId, dataInicio, dataFim, operadorFiltrado, pageable)
+                        status != null, status, terminalId != null, terminalId,
+                        dataInicio != null, dataInicio, dataFim != null, dataFim,
+                        operadorFiltrado != null, operadorFiltrado, pageable)
                 .map(this::mapear);
     }
 
@@ -123,15 +125,7 @@ public class ServicoAbrirTurnoCaixaImpl implements CasoDeUsoAbrirTurnoCaixa {
             throw new ConflictException("O turno ja foi encerrado");
         }
 
-        BigDecimal saldoCalculado = turno.getOpeningBalance() == null
-                ? BigDecimal.ZERO
-                : turno.getOpeningBalance();
-        for (var movimentacao : repositorioMovimentacaoCaixa
-                .findByCashShift_IdOrderByOccurredAtAscIdAsc(turnoId)) {
-            saldoCalculado = saldoCalculado.add(
-                    movimentacao.getMovementType().apply(movimentacao.getAmount()));
-        }
-        saldoCalculado = saldoCalculado.setScale(2, java.math.RoundingMode.HALF_UP);
+        BigDecimal saldoCalculado = turno.calcularSaldo(repositorioMovimentacaoCaixa.totalMovimentado(turnoId));
 
         turno.setSystemCalculatedBalance(saldoCalculado);
         turno.setOperatorDeclaredBalance(requisicao.saldoDeclarado());

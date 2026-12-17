@@ -69,7 +69,7 @@ class ServicoCriarVendaImplTest {
                 List.of(new ItemVendaDTO(produtoId, BigDecimal.ONE)),
                 List.of(new PagamentoDTO(FormaPagamento.DINHEIRO, new BigDecimal("10.00"))));
         when(portaIdempotencia.existe(anyString())).thenReturn(false);
-        when(repositorioTurnoCaixa.findByUserIdAndStatus(operadorId, StatusTurno.ABERTO))
+        when(repositorioTurnoCaixa.buscarPorOperadorEStatusComBloqueio(operadorId, StatusTurno.ABERTO))
                 .thenReturn(List.of(turno));
         doAnswer(invocation -> {
             Venda venda = invocation.getArgument(1);
@@ -111,7 +111,7 @@ class ServicoCriarVendaImplTest {
 
         assertThrows(IdempotencyConflictException.class,
                 () -> service.executar(new RequisicaoVendaDTO(null, List.of(), List.of()), chave, UUID.randomUUID()));
-        verify(repositorioTurnoCaixa, never()).findByUserIdAndStatus(any(), any());
+        verify(repositorioTurnoCaixa, never()).buscarPorOperadorEStatusComBloqueio(any(), any());
         verify(servicoComporVenda, never()).aplicar(any(), any());
     }
 
@@ -119,7 +119,7 @@ class ServicoCriarVendaImplTest {
     void exigeUmTurnoAbertoParaRegistrarVenda() {
         UUID operadorId = UUID.randomUUID();
         when(portaIdempotencia.existe(anyString())).thenReturn(false);
-        when(repositorioTurnoCaixa.findByUserIdAndStatus(operadorId, StatusTurno.ABERTO))
+        when(repositorioTurnoCaixa.buscarPorOperadorEStatusComBloqueio(operadorId, StatusTurno.ABERTO))
                 .thenReturn(List.of());
 
         assertThrows(BusinessValidationException.class,
@@ -129,5 +129,16 @@ class ServicoCriarVendaImplTest {
                         operadorId));
         verify(repositorioVenda, never()).save(any());
         verify(portaIdempotencia, never()).salvar(anyString());
+    }
+
+    @Test
+    void rejeitaTurnoEncerradoAposLeituraComBloqueio() {
+        UUID operador = UUID.randomUUID();
+        when(repositorioTurnoCaixa.buscarPorOperadorEStatusComBloqueio(operador, StatusTurno.ABERTO))
+                .thenReturn(List.of(TurnoCaixa.builder().status(StatusTurno.FECHADO).build()));
+
+        assertThrows(BusinessValidationException.class, () -> service.executar(
+                new RequisicaoVendaDTO(null, List.of(), List.of()), "venda", operador));
+        verify(repositorioVenda, never()).save(any());
     }
 }

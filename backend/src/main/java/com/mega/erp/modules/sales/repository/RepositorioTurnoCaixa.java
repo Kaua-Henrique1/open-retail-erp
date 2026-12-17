@@ -22,6 +22,11 @@ public interface RepositorioTurnoCaixa extends JpaRepository<TurnoCaixa, UUID> {
 
     List<TurnoCaixa> findByUserIdAndStatus(UUID userId, StatusTurno status);
 
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select t from TurnoCaixa t where t.userId = :operadorId and t.status = :status")
+    List<TurnoCaixa> buscarPorOperadorEStatusComBloqueio(
+            @Param("operadorId") UUID operadorId, @Param("status") StatusTurno status);
+
     List<TurnoCaixa> findByCashTerminal_IdAndStatus(UUID terminalId, StatusTurno status);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
@@ -32,25 +37,30 @@ public interface RepositorioTurnoCaixa extends JpaRepository<TurnoCaixa, UUID> {
     @Query(
             value = """
                     select t from TurnoCaixa t
-                    where (:status is null or t.status = :status)
-                      and (:terminalId is null or t.cashTerminal.id = :terminalId)
-                      and (:dataInicio is null or t.openedAt >= :dataInicio)
-                      and (:dataFim is null or t.openedAt <= :dataFim)
-                      and (:operadorId is null or t.userId = :operadorId)
+                    where (:filtrarStatus = false or t.status = :status)
+                      and (:filtrarTerminalId = false or t.cashTerminal.id = :terminalId)
+                      and (:filtrarDataInicio = false or t.openedAt >= :dataInicio)
+                      and (:filtrarDataFim = false or t.openedAt <= :dataFim)
+                      and (:filtrarOperadorId = false or t.userId = :operadorId)
                     """,
             countQuery = """
                     select count(t) from TurnoCaixa t
-                    where (:status is null or t.status = :status)
-                      and (:terminalId is null or t.cashTerminal.id = :terminalId)
-                      and (:dataInicio is null or t.openedAt >= :dataInicio)
-                      and (:dataFim is null or t.openedAt <= :dataFim)
-                      and (:operadorId is null or t.userId = :operadorId)
+                    where (:filtrarStatus = false or t.status = :status)
+                      and (:filtrarTerminalId = false or t.cashTerminal.id = :terminalId)
+                      and (:filtrarDataInicio = false or t.openedAt >= :dataInicio)
+                      and (:filtrarDataFim = false or t.openedAt <= :dataFim)
+                      and (:filtrarOperadorId = false or t.userId = :operadorId)
                     """)
     Page<TurnoCaixa> buscar(
+            @Param("filtrarStatus") boolean filtrarStatus,
             @Param("status") StatusTurno status,
+            @Param("filtrarTerminalId") boolean filtrarTerminalId,
             @Param("terminalId") UUID terminalId,
+            @Param("filtrarDataInicio") boolean filtrarDataInicio,
             @Param("dataInicio") LocalDateTime dataInicio,
+            @Param("filtrarDataFim") boolean filtrarDataFim,
             @Param("dataFim") LocalDateTime dataFim,
+            @Param("filtrarOperadorId") boolean filtrarOperadorId,
             @Param("operadorId") UUID operadorId,
             Pageable pageable);
 }

@@ -1,5 +1,6 @@
 package com.mega.erp.modules.sales.domain;
 
+import com.mega.erp.infra.exception.UnprocessableEntityException;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -30,6 +31,8 @@ import java.util.UUID;
 @AllArgsConstructor
 @Builder
 public class TurnoCaixa {
+
+    private static final BigDecimal SALDO_MAXIMO = new BigDecimal("9999999999999.99");
 
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
@@ -65,4 +68,13 @@ public class TurnoCaixa {
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 30)
     private StatusTurno status;
+
+    public BigDecimal calcularSaldo(BigDecimal totalMovimentado) {
+        BigDecimal inicial = openingBalance == null ? BigDecimal.ZERO : openingBalance;
+        BigDecimal saldo = inicial.add(totalMovimentado);
+        if (saldo.abs().compareTo(SALDO_MAXIMO) > 0) {
+            throw new UnprocessableEntityException("O saldo acumulado do turno excede o limite de DECIMAL(15,2)");
+        }
+        return saldo;
+    }
 }
