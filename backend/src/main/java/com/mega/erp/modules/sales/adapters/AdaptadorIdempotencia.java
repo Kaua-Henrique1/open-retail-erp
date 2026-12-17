@@ -3,6 +3,8 @@ package com.mega.erp.modules.sales.adapters;
 import com.mega.erp.modules.sales.domain.RegistroIdempotencia;
 import com.mega.erp.modules.sales.ports.output.PortaIdempotencia;
 import com.mega.erp.modules.sales.repository.RepositorioRegistroIdempotencia;
+import com.mega.erp.infra.exception.IdempotencyConflictException;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
@@ -23,9 +25,14 @@ public class AdaptadorIdempotencia implements PortaIdempotencia {
 
     @Override
     public void salvar(String chave) {
-        repositorio.save(RegistroIdempotencia.builder()
-                .chaveIdempotencia(chave)
-                .dataCriacao(LocalDateTime.now())
-                .build());
+        try {
+            repositorio.saveAndFlush(RegistroIdempotencia.builder()
+                    .chaveIdempotencia(chave)
+                    .dataCriacao(LocalDateTime.now())
+                    .build());
+        } catch (DataIntegrityViolationException exception) {
+            throw new IdempotencyConflictException(
+                    "A chave de idempotencia ja foi utilizada por outra requisicao");
+        }
     }
 }

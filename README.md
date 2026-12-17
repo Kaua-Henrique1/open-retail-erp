@@ -2,7 +2,7 @@
 
 ERP para varejo com **frente de caixa (PDV)** e **gestão de estoque**, voltado a lojas pequenas (roupas e utilidades). O sistema cobre venda com pagamento misto, leitura contínua de código de barras, entrada de mercadoria por XML de nota fiscal, baixa de produtos avariados e um painel gerencial para o empresário.
 
-> **Status:** em desenvolvimento. O backend tem os contratos da API (controllers, DTOs e Swagger) definidos; a lógica de negócio e o frontend estão sendo implementados pelas issues `PDV-001` a `PDV-008`.
+> **Status:** em desenvolvimento. O backend implementa consultas, registro, edição e cancelamento de vendas pendentes, além do ciclo de terminais, turnos e movimentações de caixa. A conclusão de vendas permanece pendente da integração transacional com estoque.
 
 ## Frente de caixa
 
@@ -96,7 +96,7 @@ Testes:
 ./mvnw test
 ```
 
-Os testes atuais sobem o contexto completo e precisam do PostgreSQL rodando e do `.env` preenchido.
+Os testes usam H2 em modo compatível com PostgreSQL e não executam as migrations Flyway; valide migrations e índices parciais também em PostgreSQL.
 
 ### 4. Frontend
 
@@ -113,9 +113,24 @@ Todas as rotas ficam sob `/api/v1`. O contrato completo está no Swagger.
 | `GET` | `/api/v1/reports/slow-moving-products` | Produtos sem venda há X dias | PDV-002 |
 | `POST` | `/api/v1/products` | Cadastro de produto | — |
 | `GET` | `/api/v1/products/ean/{barcode}` | Busca de produto por código de barras | PDV-005 |
+| `POST` | `/api/v1/cash-terminals` | Cadastra terminal ativo (ADMIN) | SLS-004 |
+| `GET` | `/api/v1/cash-terminals` | Lista terminais paginados; filtros `filialId` e `ativo` (ADMIN) | SLS-004 |
+| `GET` | `/api/v1/cash-terminals/{id}` | Consulta terminal (ADMIN) | SLS-004 |
+| `PUT` | `/api/v1/cash-terminals/{id}` | Atualiza terminal (ADMIN) | SLS-004 |
+| `PATCH` | `/api/v1/cash-terminals/{id}/active` | Ativa ou inativa terminal (ADMIN) | SLS-004 |
+| `POST` | `/api/v1/cash-shifts/open` | Abre turno em terminal ativo (ADMIN/CAIXA) | SLS-004 |
+| `GET` | `/api/v1/cash-shifts` | Lista turnos; filtros `status`, `terminalId`, `operadorId`, `from` e `to` | SLS-004 |
+| `GET` | `/api/v1/cash-shifts/{id}` | Consulta turno; CAIXA acessa somente o próprio | SLS-004 |
+| `POST` | `/api/v1/cash-shifts/{id}/close` | Fecha turno informando saldo declarado; status `FECHADO` ou `COM_QUEBRA` | SLS-004 |
+| `POST` | `/api/v1/cash-shifts/{turnoId}/movements` | Registra sangria ou suprimento em turno aberto | SLS-004 |
+| `GET` | `/api/v1/cash-shifts/{turnoId}/movements` | Lista movimentações, inclusive de turnos encerrados | SLS-004 |
 | `POST` | `/api/v1/sales` | Registra venda com pagamento misto (exige header `Idempotency-Key`) | PDV-006 |
-| `GET` | `/api/v1/sales/{id}` | Detalhe de uma venda | — |
-| `PATCH` | `/api/v1/sales/{id}/status` | Atualiza o status da venda | — |
+| `GET` | `/api/v1/sales` | Resumos paginados; filtros `status`, `from`, `to` e `shiftId` | SLS-001 |
+| `GET` | `/api/v1/sales/{id}` | Detalhe completo de uma venda | SLS-001 |
+| `PUT` | `/api/v1/sales/{id}` | Edita venda `PENDENTE` em turno aberto | SLS-003 |
+| `PATCH` | `/api/v1/sales/{id}/status` | Cancela venda pendente com motivo; conclusão aguarda integração com estoque | SLS-003 |
+
+Nas listagens paginadas, `page` começa em zero e `size` aceita de 1 a 100 (padrão 20). A listagem de vendas ordena por data/hora e UUID decrescentes; `ADMIN` consulta todas as vendas e turnos, enquanto `CAIXA` consulta somente os próprios. Datas `from` e `to` usam ISO-8601. O saldo calculado no fechamento considera saldo inicial e movimentações registradas; pagamentos de vendas pendentes não são efeitos financeiros confirmados.
 
 > Algumas issues de frontend citam rotas antigas (`/api/estoque/relatorio`, `/api/dashboard/resumo`). As rotas válidas são as da tabela acima.
 

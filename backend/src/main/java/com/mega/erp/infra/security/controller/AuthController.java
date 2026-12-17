@@ -10,6 +10,7 @@ import com.mega.erp.infra.security.dto.LoginResponseDTO;
 import com.mega.erp.infra.security.dto.RegisterRequestDTO;
 import com.mega.erp.infra.security.dto.RegisterResponseDTO;
 import jakarta.validation.Valid;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -63,6 +64,7 @@ public class AuthController {
 
     @PostMapping("/registrar")
     @PreAuthorize("hasRole('ADMIN')")
+    @SecurityRequirement(name = "bearerAuth")
     public ResponseEntity<RegisterResponseDTO> register(@Valid @RequestBody RegisterRequestDTO request) {
         String email = request.email().trim().toLowerCase(Locale.ROOT);
         if (utilizadorRepository.existsByEmailLoginIgnoreCase(email)) {
