@@ -42,9 +42,6 @@ O JWT contém a autoridade no claim `role`.
 | `POST` | `/api/v1/sales` | `ADMIN` ou `CAIXA` |
 | `GET` | `/api/v1/sales/{id}` | `ADMIN` ou `CAIXA` |
 | `PATCH` | `/api/v1/sales/{id}/status` | `ADMIN` ou `CAIXA` |
-| `GET` | `/api/v1/reports/inventory` | Qualquer usuário autenticado; ainda não há restrição por papel |
-| `GET` | `/api/v1/reports/sales-summary` | Qualquer usuário autenticado; ainda não há restrição por papel |
-| `GET` | `/api/v1/reports/slow-moving-products` | Qualquer usuário autenticado; ainda não há restrição por papel |
 
 As rotas de documentação abaixo são públicas:
 

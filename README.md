@@ -39,8 +39,7 @@ open-retail-erp/
 │       ├── infra/            # configuração transversal (security, springdoc)
 │       └── modules/          # um pacote por domínio
 │           ├── sales/        # vendas e pagamentos
-│           ├── stock/        # produtos e estoque
-│           └── reports/      # relatórios e dashboard
+│           └── stock/        # produtos e estoque
 ├── frontend/                 # aplicação Angular (a criar)
 ├── docs/                     # PRD e mockups de tela
 ├── docker-compose.yaml       # PostgreSQL local
@@ -108,9 +107,6 @@ Todas as rotas ficam sob `/api/v1`. O contrato completo está no Swagger.
 
 | Método | Rota | Descrição | Issue |
 |---|---|---|---|
-| `GET` | `/api/v1/reports/inventory` | Posição de estoque (filtros: `categoria`, `status_estoque`, `page`, `limit`) | PDV-001 |
-| `GET` | `/api/v1/reports/sales-summary` | Faturamento, total de vendas e ticket médio por período | PDV-002 |
-| `GET` | `/api/v1/reports/slow-moving-products` | Produtos sem venda há X dias | PDV-002 |
 | `POST` | `/api/v1/products` | Cadastro de produto | — |
 | `GET` | `/api/v1/products/ean/{barcode}` | Busca de produto por código de barras | PDV-005 |
 | `POST` | `/api/v1/sales` | Registra venda com pagamento misto (exige header `Idempotency-Key`) | PDV-006 |
