@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -41,6 +42,10 @@ public class TurnoCaixa {
 
     @Column(name = "utilizador_id", nullable = false)
     private UUID userId;
+
+    @Version
+    @Column(name = "versao", nullable = false)
+    private Long version;
 
     @Column(name = "data_hora_abertura")
     private LocalDateTime openedAt;

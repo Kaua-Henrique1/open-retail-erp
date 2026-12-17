@@ -150,6 +150,7 @@ CREATE TABLE movimentacao_estoque
 CREATE TABLE terminal_caixa
 (
     id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    versao BIGINT NOT NULL DEFAULT 0,
     filial_id          UUID        NOT NULL REFERENCES filial (id),
     nome_identificador VARCHAR(50) NOT NULL,
     mac_address_uuid   VARCHAR(100),
@@ -159,6 +160,7 @@ CREATE TABLE terminal_caixa
 CREATE TABLE turno_caixa
 (
     id                       UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    versao BIGINT NOT NULL DEFAULT 0,
     terminal_caixa_id        UUID        NOT NULL REFERENCES terminal_caixa (id),
     utilizador_id            UUID        NOT NULL REFERENCES utilizador (id),
     data_hora_abertura       TIMESTAMP        DEFAULT CURRENT_TIMESTAMP,
@@ -168,6 +170,14 @@ CREATE TABLE turno_caixa
     saldo_declarado_operador DECIMAL(15, 2),
     status                   VARCHAR(30) NOT NULL -- ABERTO, FECHADO, COM_QUEBRA
 );
+
+CREATE UNIQUE INDEX uq_turno_aberto_utilizador
+    ON turno_caixa (utilizador_id)
+    WHERE status = 'ABERTO';
+
+CREATE UNIQUE INDEX uq_turno_aberto_terminal
+    ON turno_caixa (terminal_caixa_id)
+    WHERE status = 'ABERTO';
 
 CREATE TABLE movimentacao_caixa
 (
@@ -183,6 +193,7 @@ CREATE TABLE movimentacao_caixa
 CREATE TABLE venda
 (
     id                    UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    versao BIGINT NOT NULL DEFAULT 0,
     turno_caixa_id        UUID           NOT NULL REFERENCES turno_caixa (id),
     pessoa_id             UUID REFERENCES pessoa (id), -- Cliente (NULL se consumidor final não identificado)
     status                VARCHAR(30)    NOT NULL,     -- PENDENTE, CONCLUIDA, CANCELADA
@@ -191,6 +202,10 @@ CREATE TABLE venda
     acrescimos            DECIMAL(15, 2)   DEFAULT 0,
     valor_liquido         DECIMAL(15, 2) NOT NULL,
     data_hora_venda       TIMESTAMP        DEFAULT CURRENT_TIMESTAMP,
+
+    cancelada_em TIMESTAMP,
+    cancelada_por UUID REFERENCES utilizador (id),
+    motivo_cancelamento TEXT,
 
     -- Dados Fiscais (NFC-e)
     status_fiscal         VARCHAR(30)      DEFAULT 'NENHUM',

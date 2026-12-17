@@ -4,11 +4,15 @@ import com.mega.erp.infra.security.exception.EmailJaCadastradoException;
 import com.mega.erp.modules.stock.exception.CodigoBarrasJaCadastradoException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.validation.ConstraintViolationException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -27,6 +31,51 @@ public class GlobalExceptionHandler {
                 .body(ApiErrorResponse.of(
                         HttpStatus.CONFLICT.value(),
                         "Conflict",
+                        exception.getMessage(),
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ResponseEntity<ApiErrorResponse> handleConflictException(
+            ConflictException exception,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of(
+                        HttpStatus.CONFLICT.value(),
+                        "Conflict",
+                        exception.getMessage(),
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler({
+            ObjectOptimisticLockingFailureException.class,
+            PessimisticLockingFailureException.class
+    })
+    public ResponseEntity<ApiErrorResponse> handleConcurrentModification(
+            RuntimeException exception,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.CONFLICT)
+                .body(ApiErrorResponse.of(
+                        HttpStatus.CONFLICT.value(),
+                        "Conflict",
+                        "O recurso foi alterado por outra operação; tente novamente",
+                        request.getRequestURI()
+                ));
+    }
+
+    @ExceptionHandler(NotImplementedApiException.class)
+    public ResponseEntity<ApiErrorResponse> handleNotImplementedApiException(
+            NotImplementedApiException exception,
+            HttpServletRequest request
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_IMPLEMENTED)
+                .body(ApiErrorResponse.of(
+                        HttpStatus.NOT_IMPLEMENTED.value(),
+                        "Not Implemented",
                         exception.getMessage(),
                         request.getRequestURI()
                 ));
@@ -107,7 +156,7 @@ public class GlobalExceptionHandler {
             MissingServletRequestPartException exception,
             HttpServletRequest request
     ) {
-        return badRequest(request);
+        return badRequest(request, "O arquivo XML da NF-e é obrigatório");
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
@@ -115,7 +164,23 @@ public class GlobalExceptionHandler {
             MissingServletRequestParameterException exception,
             HttpServletRequest request
     ) {
-        return badRequest(request);
+        return badRequest(request, "Parâmetro obrigatório ausente: " + exception.getParameterName());
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ApiErrorResponse> handleMissingRequestHeader(
+            MissingRequestHeaderException exception,
+            HttpServletRequest request
+    ) {
+        return badRequest(request, "Cabeçalho obrigatório ausente: " + exception.getHeaderName());
+    }
+
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<ApiErrorResponse> handleConstraintViolation(
+            ConstraintViolationException exception,
+            HttpServletRequest request
+    ) {
+        return badRequest(request, "Dados da requisição inválidos");
     }
 
     @ExceptionHandler(MethodArgumentTypeMismatchException.class)
@@ -139,12 +204,12 @@ public class GlobalExceptionHandler {
                 ));
     }
 
-    private ResponseEntity<ApiErrorResponse> badRequest(HttpServletRequest request) {
+    private ResponseEntity<ApiErrorResponse> badRequest(HttpServletRequest request, String message) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)
                 .body(ApiErrorResponse.of(
                         HttpStatus.BAD_REQUEST.value(),
                         "Bad Request",
-                        "O arquivo XML da NF-e é obrigatório",
+                        message,
                         request.getRequestURI()
                 ));
     }
