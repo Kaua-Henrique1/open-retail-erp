@@ -1,3 +1,5 @@
+-- Infraestrutura e referência
+
 CREATE TABLE empresa
 (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -28,20 +30,20 @@ CREATE TABLE pessoa
     endereco_completo TEXT
 );
 
--- ==========================================
--- TABELAS (ACESSOS E RH)
--- ==========================================
+-- Segurança e utilizadores
 
 CREATE TABLE utilizador
 (
     id            UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-    filial_id     UUID         NOT NULL REFERENCES filial (id),
     pessoa_id     UUID REFERENCES pessoa (id),
     email_login   VARCHAR(100) NOT NULL,
     senha_hash    VARCHAR(255) NOT NULL,
     perfil_acesso VARCHAR(50)  NOT NULL, -- "Ex: ADMIN, CAIXA, RH"
     ativo         BOOLEAN          DEFAULT TRUE
 );
+
+CREATE UNIQUE INDEX uk_utilizador_email_login_lower
+    ON utilizador (LOWER(email_login));
 
 CREATE TABLE dados_trabalhistas
 (
@@ -69,9 +71,8 @@ CREATE TABLE dependente
     grau_parentesco VARCHAR(50)  NOT NULL
 );
 
--- ==========================================
--- TABELAS (CATÁLOGO E ESTOQUE FÍSICO)
--- ==========================================
+-- Estoque
+
 CREATE TABLE categoria
 (
     id         UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -92,6 +93,7 @@ CREATE TABLE item
     preco_venda_padrao    DECIMAL(15, 4) NOT NULL,
     custo_medio_ponderado DECIMAL(15, 4)   DEFAULT 0,
     controla_estoque      BOOLEAN          DEFAULT TRUE,
+    controla_lote         BOOLEAN        NOT NULL DEFAULT FALSE,
     ncm                   VARCHAR(10),
     cest                  VARCHAR(10),
     origem                VARCHAR(50),
@@ -99,7 +101,8 @@ CREATE TABLE item
     peso_bruto            DECIMAL(10, 3),
     estoque_minimo        DECIMAL(10, 3)   DEFAULT 0,
     estoque_maximo        DECIMAL(10, 3),
-    dimensoes             JSONB                    -- JSON nativo do PostgreSQL para largura, altura, comprimento
+    dimensoes             JSONB, -- Largura, altura e comprimento
+    CONSTRAINT uk_item_codigo_barras UNIQUE (codigo_barras)
 );
 
 CREATE TABLE estoque_filial
@@ -111,9 +114,6 @@ CREATE TABLE estoque_filial
     localizacao_fisica VARCHAR(100)
 );
 
--- ==========================================
--- TABELAS (RASTREABILIDADE E PDV)
--- ==========================================
 CREATE TABLE lote
 (
     id                  UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -135,6 +135,7 @@ CREATE TABLE movimentacao_estoque
     pessoa_id                UUID REFERENCES pessoa (id),
     tipo_movimento           VARCHAR(20)    NOT NULL, -- ENTRADA ou SAIDA
     motivo_operacao          VARCHAR(50)    NOT NULL,
+    motivo_baixa             VARCHAR(30),
     documento_origem         VARCHAR(100),
     quantidade               DECIMAL(15, 4) NOT NULL,
     saldo_anterior           DECIMAL(15, 4) NOT NULL,
@@ -143,6 +144,8 @@ CREATE TABLE movimentacao_estoque
     impostos_rateados        DECIMAL(15, 4)   DEFAULT 0,
     data_hora                TIMESTAMP        DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Vendas e caixa
 
 CREATE TABLE terminal_caixa
 (
@@ -165,10 +168,6 @@ CREATE TABLE turno_caixa
     saldo_declarado_operador DECIMAL(15, 2),
     status                   VARCHAR(30) NOT NULL -- ABERTO, FECHADO, COM_QUEBRA
 );
-
--- ==========================================
--- TABELAS (OPERAÇÃO DE CAIXA E VENDA)
--- ==========================================
 
 CREATE TABLE movimentacao_caixa
 (
@@ -219,4 +218,13 @@ CREATE TABLE pagamento_venda
     valor_pago      DECIMAL(15, 2) NOT NULL,
     nsu_transacao   VARCHAR(100),
     bandeira_cartao VARCHAR(50)
+);
+
+-- Idempotência
+
+CREATE TABLE registro_idempotencia
+(
+    id                 UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    chave_idempotencia VARCHAR(36) NOT NULL UNIQUE,
+    data_criacao       TIMESTAMP   NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
