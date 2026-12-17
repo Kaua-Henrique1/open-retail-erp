@@ -6,7 +6,7 @@ import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.UUID;
 
-@Schema(description = "Dados mínimos do produto retornados na busca do PDV por EAN")
+@Schema(description = "Dados básicos do produto cadastrado ou consultado por EAN")
 public record RespostaProdutoDTO(
         @Schema(description = "Identificador do produto", example = "550e8400-e29b-41d4-a716-446655440000")
         UUID id,

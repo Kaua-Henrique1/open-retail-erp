@@ -1,23 +1,26 @@
 package com.mega.erp.infra.exception;
 
 import com.mega.erp.infra.security.exception.EmailJaCadastradoException;
+import com.mega.erp.modules.stock.exception.CodigoBarrasJaCadastradoException;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.multipart.support.MissingServletRequestPartException;
 
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    @ExceptionHandler(IdempotencyConflictException.class)
-    public ResponseEntity<ApiErrorResponse> handleIdempotencyConflictException(
-            IdempotencyConflictException exception,
+    @ExceptionHandler({IdempotencyConflictException.class, CodigoBarrasJaCadastradoException.class})
+    public ResponseEntity<ApiErrorResponse> handleConflict(
+            RuntimeException exception,
             HttpServletRequest request
     ) {
         return ResponseEntity.status(HttpStatus.CONFLICT)
@@ -115,9 +118,16 @@ public class GlobalExceptionHandler {
         return badRequest(request);
     }
 
-    @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ApiErrorResponse> handleMethodArgumentNotValid(
-            MethodArgumentNotValidException exception,
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<ApiErrorResponse> handleInvalidParameter(
+            MethodArgumentTypeMismatchException exception,
+            HttpServletRequest request
+    ) {
+        return handleBadRequestException(new BadRequestException("Parâmetro inválido: " + exception.getName()), request);
+    }
+
+    @ExceptionHandler({MethodArgumentNotValidException.class, HttpMessageNotReadableException.class})
+    public ResponseEntity<ApiErrorResponse> handleInvalidRequestBody(
             HttpServletRequest request
     ) {
         return ResponseEntity.status(HttpStatus.BAD_REQUEST)

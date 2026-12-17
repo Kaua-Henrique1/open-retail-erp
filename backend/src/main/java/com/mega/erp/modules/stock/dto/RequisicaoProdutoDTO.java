@@ -1,38 +1,54 @@
 package com.mega.erp.modules.stock.dto;
 
+import com.mega.erp.modules.stock.domain.TipoItem;
 import io.swagger.v3.oas.annotations.media.Schema;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
-import lombok.Getter;
-import lombok.Setter;
+import jakarta.validation.constraints.PositiveOrZero;
+import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
+import java.util.UUID;
 
-@Getter
-@Setter
-@Schema(description = "Objeto de requisição para cadastro de novo produto")
-public class RequisicaoProdutoDTO {
+@Schema(description = "Dados de cadastro do item e, opcionalmente, do saldo inicial")
+public record RequisicaoProdutoDTO(
+        @NotNull
+        @Schema(description = "UUID da empresa do item")
+        UUID companyId,
 
-    @NotBlank(message = "O nome do produto é obrigatório")
-    @Schema(description = "Nome comercial do produto", example = "Camiseta Algodão Premium M")
-    private String name;
+        @NotNull
+        TipoItem type,
 
-    @Schema(description = "Código de barras no padrão EAN-13", example = "7891234567890")
-    private String barcode;
+        @NotBlank @Size(max = 150)
+        @Schema(example = "Arroz tipo 1")
+        String name,
 
-    @NotNull(message = "O preço de venda é obrigatório")
-    @Positive(message = "O preço de venda deve ser maior que zero")
-    @Schema(description = "Preço unitário de venda em reais", example = "89.90")
-    private BigDecimal price;
+        @Pattern(regexp = "[0-9]{8}|[0-9]{13}")
+        @Schema(description = "EAN-8 ou EAN-13 opcional, único em todo o catálogo", example = "7891234567890")
+        String barcode,
 
-    @NotNull(message = "A quantidade inicial em estoque é obrigatória")
-    @Schema(description = "Quantidade inicial em estoque", example = "50")
-    private Integer quantity;
+        @NotNull @Positive @Digits(integer = 11, fraction = 4)
+        @Schema(description = "Preço unitário de venda", example = "29.90")
+        BigDecimal price,
 
-    @Schema(description = "Quantidade mínima para alerta de reposição", example = "5")
-    private Integer minQuantity;
+        @PositiveOrZero @Digits(integer = 11, fraction = 4)
+        @Schema(description = "Saldo inicial. Omissão ou zero cadastra somente o item", example = "50")
+        BigDecimal quantity,
 
-    @Schema(description = "Categoria do produto", example = "Vestuário")
-    private String category;
+        @PositiveOrZero @Digits(integer = 7, fraction = 3)
+        @Schema(description = "Quantidade mínima para alerta de reposição", example = "5")
+        BigDecimal minQuantity,
+
+        @Schema(description = "UUID da categoria, quando informada, pertencente à empresa do item")
+        UUID categoryId,
+
+        @Schema(description = "UUID da filial da mesma empresa. Obrigatório para saldo inicial positivo")
+        UUID branchId,
+
+        @Schema(description = "Controle de estoque. Quando omitido, ativo para PRODUTO e desativado para SERVICO")
+        Boolean stockControlled
+) {
 }
