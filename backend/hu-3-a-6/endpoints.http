@@ -6,8 +6,8 @@
 # Ajuste baseUrl se o backend estiver em outro endereço ou porta.
 @baseUrl = http://localhost:8080
 @seed_password = MegaErpDev@123
-@stock_token = COLE_O_ACCESS_TOKEN_DO_ESTOQUE
-@cashier_token = COLE_O_ACCESS_TOKEN_DO_CAIXA
+@stock_token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJyZXRhaWwtZXJwLWFwaSIsInN1YiI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDMwMiIsInJvbGUiOiJST0xFX1NUT0NLSVNUIiwiaWF0IjoxNzk3NTU1MjU3LCJleHAiOjE3OTc1NjI0NTd9.SxM7V-AQmvNg_JUhr-wmbmZPSro7L30v_ZVSUbTTLYw
+@cashier_token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJyZXRhaWwtZXJwLWFwaSIsInN1YiI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDMwMyIsInJvbGUiOiJST0xFX0NBSVhBIiwiaWF0IjoxNzk3NTU1MzgwLCJleHAiOjE3OTc1NjI1ODB9._UulYOEoixhPHDZSmC-zZbCy_kEnwF8e3MMwiGrfsws
 @branch_id = 00000000-0000-4000-8000-000000000101
 @supplier_id = 00000000-0000-4000-8000-000000000201
 @customer_id = 00000000-0000-4000-8000-000000000203
@@ -112,3 +112,15 @@ Idempotency-Key: {{$uuid}}
     }
   ]
 }
+
+### Listar catálogo com saldo consolidado entre filiais
+# ADMIN, STOCKIST e CAIXA podem consultar. Para saldo de uma filial, acrescente &filialId={{branch_id}}.
+# Filtros opcionais: nome, ean, categoriaId, tipo e apenasComEstoque.
+GET {{baseUrl}}/api/v1/products?page=0&size=20
+Authorization: Bearer {{stock_token}}
+
+### Listar vendas do caixa autenticado
+# O CAIXA consulta os próprios turnos; ADMIN consulta todas as vendas.
+# Filtros opcionais: status, from, to e shiftId. Vendas canceladas também são incluídas.
+GET {{baseUrl}}/api/v1/sales?page=0&size=20
+Authorization: Bearer {{cashier_token}}
