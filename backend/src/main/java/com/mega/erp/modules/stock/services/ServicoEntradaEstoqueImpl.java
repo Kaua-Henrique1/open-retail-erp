@@ -1,5 +1,6 @@
 package com.mega.erp.modules.stock.services;
 
+import com.mega.erp.infra.exception.ConflictException;
 import com.mega.erp.infra.exception.UnprocessableEntityException;
 import com.mega.erp.modules.stock.exception.XmlInvalidoException;
 import com.mega.erp.modules.stock.domain.StatusCorrespondenciaEntrada;
@@ -109,7 +110,7 @@ public class ServicoEntradaEstoqueImpl implements CasoDeUsoEntradaEstoque {
     @Transactional
     public RespostaConfirmacaoEntradaDTO confirmInbound(RequisicaoConfirmacaoEntradaDTO request, UUID userId) {
         if (repository.existsByOriginDocumentAndReason(request.getOriginDocument(), MotivoOperacao.COMPRA)) {
-            throw new IllegalStateException(
+            throw new ConflictException(
                     "Já existe uma entrada de compra registrada para o documento " + request.getOriginDocument());
         }
 

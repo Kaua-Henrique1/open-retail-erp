@@ -1,5 +1,6 @@
 package com.mega.erp.modules.stock.services;
 
+import com.mega.erp.infra.exception.ConflictException;
 import com.mega.erp.modules.stock.adapters.AdaptadorLeituraXmlJackson;
 import com.mega.erp.modules.stock.domain.EstoqueFilial;
 import com.mega.erp.modules.stock.domain.StatusCorrespondenciaEntrada;
@@ -216,7 +217,7 @@ class ServicoEntradaEstoqueImplTest {
         when(stockMovementRepository.existsByOriginDocumentAndReason("NF-123", MotivoOperacao.COMPRA))
                 .thenReturn(true);
 
-        assertThrows(IllegalStateException.class,
+        assertThrows(ConflictException.class,
                 () -> service.confirmInbound(confirmRequest(UUID.randomUUID(), UUID.randomUUID()), UUID.randomUUID()));
 
         verify(estoqueFilialRepository, never()).saveAll(any());

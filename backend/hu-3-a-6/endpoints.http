@@ -1,15 +1,18 @@
 # IntelliJ IDEA · HTTP Client
 # Com o PostgreSQL disponível, inicie o backend com o perfil dev para carregar os usuários do seed.
-# Clique em ▶ nos dois logins abaixo. Cada resposta salva o accessToken usado pelas próximas requisições.
+# Execute os logins abaixo e copie o accessToken de cada resposta para a variável do perfil.
+# Cole apenas o JWT, pois os headers já incluem o prefixo Bearer.
 # Execute as HUs em ordem. Se o token expirar, execute novamente o login do perfil correspondente.
 # Ajuste baseUrl se o backend estiver em outro endereço ou porta.
 @baseUrl = http://localhost:8080
 @seed_password = MegaErpDev@123
+@stock_token = COLE_O_ACCESS_TOKEN_DO_ESTOQUE
+@cashier_token = COLE_O_ACCESS_TOKEN_DO_CAIXA
 @branch_id = 00000000-0000-4000-8000-000000000101
 @supplier_id = 00000000-0000-4000-8000-000000000201
 @customer_id = 00000000-0000-4000-8000-000000000203
 @item_id = 00000000-0000-4000-8000-000000010001
-@barcode = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJyZXRhaWwtZXJwLWFwaSIsInN1YiI6IjAwMDAwMDAwLTAwMDAtNDAwMC04MDAwLTAwMDAwMDAwMDMwMyIsInJvbGUiOiJST0xFX0NBSVhBIiwiaWF0IjoxNzk3NTQ1MDI5LCJleHAiOjE3OTc1NTIyMjl9.zeNQyC0P4qFKkAxj5opLXp2fmlyehvNXWwl_vLKlxjo
+@barcode = 7891000000014
 
 ### Obter Bearer token do estoquista · HUs 3 e 4
 # @name login_stock
@@ -21,13 +24,6 @@ Content-Type: application/json
   "password": "{{seed_password}}"
 }
 
-> {%
-    client.global.clear("stock_token");
-    if (response.status === 200) {
-        client.global.set("stock_token", response.body.accessToken);
-    }
-%}
-
 ### Obter Bearer token do caixa com turno aberto · HUs 5 e 6
 # @name login_cashier
 POST {{baseUrl}}/api/v1/autenticacao/entrar
@@ -37,13 +33,6 @@ Content-Type: application/json
   "email": "caixa@megaerp.com",
   "password": "{{seed_password}}"
 }
-
-> {%
-    client.global.clear("cashier_token");
-    if (response.status === 200) {
-        client.global.set("cashier_token", response.body.accessToken);
-    }
-%}
 
 ### HU 3 — Prévia da NF-e
 POST {{baseUrl}}/api/v1/stock/inbound/xml-preview
@@ -63,7 +52,7 @@ Content-Type: application/xml
 %}
 
 ### HU 3 — Confirmar entrada na Matriz
-# Executar altera o saldo da Matriz. Usa a chave da prévia acima.
+# Usa a chave da prévia e altera o saldo da Matriz. Repetir a confirmação retorna 409.
 POST {{baseUrl}}/api/v1/stock/inbound/confirm
 Authorization: Bearer {{stock_token}}
 Content-Type: application/json

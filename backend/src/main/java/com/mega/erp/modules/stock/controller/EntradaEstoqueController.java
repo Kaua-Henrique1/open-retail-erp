@@ -59,6 +59,7 @@
                 @ApiResponse(responseCode = "401", description = "Autenticação necessária"),
                 @ApiResponse(responseCode = "403", description = "Acesso negado"),
                 @ApiResponse(responseCode = "404", description = "Recurso não encontrado"),
+                @ApiResponse(responseCode = "409", description = "Já existe uma entrada de compra para o documento"),
                 @ApiResponse(responseCode = "422", description = "Produto não encontrado")
         })
         @PostMapping("/confirm")
